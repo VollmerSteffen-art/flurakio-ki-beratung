@@ -1,0 +1,7 @@
+# Build output – never commit, the finished app goes to GitHub Releases
+build/
+# Downloaded Python – fetched with ./scripts/fetch_python.sh
+vendor/
+__pycache__/
+.DS_Store
+.env
