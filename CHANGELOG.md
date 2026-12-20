@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 – 2026-12-20
+
+- Fix: whole-number quantities of 10 or more (10, 20, 100 …) were printed as "1E+1", "2E+1", "1E+2" on offers and invoices
+
 ## 1.0.0 – 2026-12-20
 
 First free version.

@@ -72,7 +72,7 @@ def summen(positionen, ust_satz, klein, storno=False):
         m, pr = zahl(p.get("menge") or "1", "Menge"), zahl(p.get("preis"), "Preis")
         s = cent(m * pr * 100)
         aus.append({"pos": len(aus) + 1, "bezeichnung": str(p.get("bez") or "").strip(), "beschreibung": str(p.get("besch") or "").strip(),
-                    "menge": str(m.normalize() if m == m.to_integral() else m), "einheit": str(p.get("einheit") or "Stück").strip(),
+                    "menge": format(m.normalize(), "f") if m == m.to_integral() else str(m), "einheit": str(p.get("einheit") or "Stück").strip(),
                     "preis_cent": cent(pr * 100), "rabatt": "", "summe": -s if storno else s})
     netto = sum(p["summe"] for p in aus)
     satz = Decimal("0") if klein else zahl(ust_satz, "Umsatzsteuersatz")
