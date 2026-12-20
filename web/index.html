@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock">
+<title>Flurakio KI-Beratung</title>
+<script>
+// Thema schon hier setzen, damit nichts aufblitzt (Regel Hell/Dunkel)
+(function(){var t=localStorage.getItem("fl_kib_thema")||"auto";var d=t==="dunkel"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";})();
+</script>
+<style>
+/* Flurakio KI-Beratung, freie Fassung (MIT-Lizenz): Schwarz, etwas Weiß, Neon-Grün. Hell: schwarze Leiste, helle Flächen. Dunkel: alles schwarz. */
+:root{
+  --bg:#EEF0EF;--flaeche:#FFFFFF;--flaeche2:#F6F7F6;--text:#0B0D0C;--text2:#3B413F;--text3:#6B7370;--linie:#E1E5E3;--rand:rgba(11,13,12,.10);
+  --feld:#FFFFFF;--hover:rgba(11,13,12,.04);--neon:#B8FF2C;--neon2:#D9FF8F;--gruen:#3E8E00;--gruen-hell:#F2FFE0;--blau:#8FD3FF;--rot:#D93A50;--gelb:#C98A00;
+  --akz:#0B0D0C;--akz-t:#FFFFFF;--schatten:0 1px 2px rgba(11,13,12,.05),0 10px 30px rgba(11,13,12,.07);
+  --nav:#0B0D0C;--nav-t:#F2F4F3;--nav-g:rgba(242,244,243,.55);--nav-on:rgba(184,255,44,.14);
+  color-scheme:light;--ease:cubic-bezier(.22,.8,.2,1);
+}
+[data-theme=dark]{
+  --bg:#070808;--flaeche:#121514;--flaeche2:#0D0F0E;--text:#F1F4F2;--text2:#BFC7C3;--text3:#8A938F;--linie:#232826;--rand:rgba(255,255,255,.10);
+  --feld:#0A0C0B;--hover:rgba(255,255,255,.05);--gruen:#B8FF2C;--gruen-hell:rgba(184,255,44,.10);--rot:#FF7A8C;--gelb:#FFC44D;
+  --akz:#B8FF2C;--akz-t:#0B0D0C;--schatten:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.3);
+  --nav:#000000;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--text);background:var(--bg);font-size:14px;-webkit-font-smoothing:antialiased}
+input,textarea,select,button{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+/* ---------- Sperre ---------- */
+#sperre{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:radial-gradient(900px 600px at 15% 0%,rgba(184,255,44,.10),transparent 60%),#0B0D0C;color:#F1F4F2;transition:opacity .5s var(--ease)}
+#sperre.weg{opacity:0;pointer-events:none}
+.schloss{width:340px;text-align:center}
+.schloss .marke{width:76px;height:76px;margin:0 auto 18px}
+.schloss h1{font-size:26px;margin:0;letter-spacing:-.02em}.schloss h1 span{color:var(--neon)}
+.schloss p{color:rgba(241,244,242,.6);margin:6px 0 22px}
+.felder{display:flex;gap:12px;justify-content:center;margin-bottom:18px}
+.felder i{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);transition:.2s}
+.felder i.voll{background:var(--neon);border-color:var(--neon)}
+.felder.falsch i{border-color:#FF7A8C;background:#FF7A8C}
+.tasten{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tasten button{height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#F1F4F2;font-weight:600;font-size:16px}
+.tasten button:hover{background:rgba(255,255,255,.14)}
+/* ---------- Aufbau ---------- */
+#app{display:flex;height:100%}
+#app.unscharf{filter:blur(10px)}
+nav{width:232px;flex:none;background:var(--nav);color:var(--nav-t);display:flex;flex-direction:column;padding:38px 12px 14px;-webkit-app-region:drag}
+nav .kopf{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+nav .kopf svg.km{width:34px;height:34px;flex:none}
+nav .kopf svg.kw{height:15px;width:auto;display:block;max-width:150px}
+nav .kopf small{display:block;color:var(--neon);font-weight:700;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+nav .punkt{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:11px;color:var(--nav-g);cursor:pointer;font-weight:550;-webkit-app-region:no-drag;margin:1px 0}
+nav .punkt svg{width:18px;height:18px;flex:none;opacity:.9}
+nav .punkt:hover{background:rgba(255,255,255,.06);color:var(--nav-t)}
+nav .punkt.an{background:var(--nav-on);color:var(--nav-t)}
+nav .punkt.an svg{color:var(--neon)}
+nav .zahl{margin-left:auto;font-size:11px;background:rgba(255,255,255,.1);padding:1px 7px;border-radius:9px}
+nav .trenner{height:1px;background:rgba(255,255,255,.08);margin:10px 8px}
+nav .unten{margin-top:auto}
+#stand{font-size:11px;color:var(--nav-g);padding:6px 11px}
+main{flex:1;overflow:auto;padding:30px 34px 60px;position:relative}
+/* ---------- Bausteine ---------- */
+.titelzeile{display:flex;align-items:flex-end;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.vorzeile{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gruen);display:flex;align-items:center;gap:8px}
+.vorzeile:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--neon)}
+h1.gross{font-size:34px;line-height:1.02;letter-spacing:-.035em;margin:6px 0 0;font-weight:850}
+h1.gross .umr{color:transparent;-webkit-text-stroke:1.3px var(--text)}
+.titelzeile .rechts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.karte{background:var(--flaeche);border:1px solid var(--rand);border-radius:18px;box-shadow:var(--schatten);padding:18px 20px;margin-bottom:16px}
+.karte h2{font-size:15px;margin:0 0 12px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.karte h2:before{content:"";width:3px;height:15px;background:var(--neon);border-radius:2px}
+.karte h2 .rechts{margin-left:auto;display:flex;gap:6px}
+.raster{display:grid;gap:14px}
+.r2{grid-template-columns:repeat(2,minmax(0,1fr))}.r3{grid-template-columns:repeat(3,minmax(0,1fr))}.r4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.r6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.knopf{border:1px solid var(--rand);background:var(--flaeche);border-radius:11px;padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.knopf:hover{background:var(--flaeche2)}
+.knopf.haupt{background:var(--akz);color:var(--akz-t);border-color:transparent}
+.knopf.neon{background:var(--neon);color:#0B0D0C;border-color:transparent}
+.knopf.klein{padding:5px 10px;font-size:12.5px;border-radius:9px}
+.knopf.weg{color:var(--rot)}
+.knopf:disabled{opacity:.45;cursor:default}
+.ikon{border:0;background:transparent;width:28px;height:28px;border-radius:8px;color:var(--text3);font-size:15px;line-height:1}
+.ikon:hover{background:var(--hover);color:var(--text)}
+.kpi{border-radius:16px;padding:16px 18px;background:var(--flaeche);border:1px solid var(--rand)}
+.kpi.neon{background:var(--neon);color:#0B0D0C;border-color:transparent}
+.kpi.schwarz{background:#0B0D0C;color:#F1F4F2;border-color:transparent}
+.kpi small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+.kpi b{display:block;font-size:26px;letter-spacing:-.03em;margin-top:6px}
+.kpi span{font-size:12px;opacity:.7}
+.fe{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text3);font-weight:600;min-width:0}
+.fe input,.fe textarea,.fe select,.tab-in{border:1px solid var(--rand);background:var(--feld);border-radius:10px;padding:8px 10px;font-size:14px;color:var(--text);font-weight:450;outline:none;width:100%}
+.fe textarea{resize:vertical;min-height:64px;line-height:1.4}
+.fe input:focus,.fe textarea:focus,.fe select:focus,.tab-in:focus{border-color:var(--gruen);box-shadow:0 0 0 3px rgba(184,255,44,.25)}
+.fe.check{flex-direction:row;align-items:center;gap:8px;color:var(--text2);font-size:13px}
+.fe.check input{width:auto}
+.leise{color:var(--text3);font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--flaeche2);border:1px solid var(--rand);white-space:nowrap}
+.chip.neon{background:var(--neon);color:#0B0D0C;border-color:transparent}
+.chip.schwarz{background:#0B0D0C;color:#F1F4F2;border-color:transparent}
+.chip.rot{color:var(--rot)}.chip.gelb{color:var(--gelb)}.chip.gruen{color:var(--gruen)}
+.reiter{display:flex;gap:4px;border-bottom:1px solid var(--linie);margin:0 0 18px;flex-wrap:wrap}
+.reiter div{padding:9px 14px;cursor:pointer;font-weight:650;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.reiter div:hover{color:var(--text)}
+.reiter div.an{color:var(--text);border-bottom-color:var(--neon)}
+table.tab{width:100%;border-collapse:collapse}
+table.tab th{text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--gruen);padding:8px 8px;background:var(--gruen-hell);font-weight:800}
+table.tab th:first-child{border-radius:9px 0 0 9px}table.tab th:last-child{border-radius:0 9px 9px 0}
+table.tab td{padding:7px 8px;border-bottom:1px solid var(--linie);vertical-align:middle}
+table.tab td.r,table.tab th.r{text-align:right}
+table.tab tr.klick{cursor:pointer}table.tab tr.klick:hover td{background:var(--hover)}
+table.tab tfoot td{font-weight:800;border:0;background:var(--neon);color:#0B0D0C}
+table.tab tfoot td:first-child{border-radius:9px 0 0 9px}table.tab tfoot td:last-child{border-radius:0 9px 9px 0}
+.tab-in{padding:6px 8px;font-size:13px;border-radius:8px}
+.tab-in.zahl{text-align:right;width:80px}
+.balken{height:6px;border-radius:3px;background:var(--linie);overflow:hidden;min-width:60px}
+.balken i{display:block;height:100%;background:var(--text);border-radius:3px}
+.balken.neon i{background:var(--neon)}
+.leer{padding:30px;text-align:center;color:var(--text3)}
+.liste-zeile{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--linie)}
+.liste-zeile:last-child{border-bottom:0}
+.liste-zeile .wer{flex:1;min-width:0}
+.liste-zeile .wer b{display:block}
+.liste-zeile.klick{cursor:pointer;border-radius:10px}.liste-zeile.klick:hover{background:var(--hover)}
+.ablauf{border:1px solid var(--rand);border-radius:16px;margin-bottom:14px;background:var(--flaeche);overflow:hidden}
+.ablauf .kopf{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--flaeche2);border-bottom:1px solid var(--linie)}
+.ablauf .kopf input{font-weight:750;font-size:15px;border:0;background:transparent;outline:none;flex:1;min-width:120px}
+.ablauf .kopf select{width:auto;flex:none}
+.ablauf .innen{padding:14px 16px}
+.zahlen{display:flex;gap:18px;flex-wrap:wrap}
+.zahlen div small{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+.zahlen div b{font-size:17px;letter-spacing:-.02em}
+.zahlen div.neon b{background:var(--neon);color:#0B0D0C;padding:0 6px;border-radius:6px}
+.fortschritt{height:8px;background:var(--linie);border-radius:4px;overflow:hidden}
+.fortschritt i{display:block;height:100%;background:var(--neon)}
+#schleier{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:30px}
+#schleier.an{display:flex}
+#dialog{background:var(--flaeche);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.35);width:min(620px,100%);max-height:90vh;overflow:auto;padding:24px}
+#dialog h3{margin:0 0 6px;font-size:19px;letter-spacing:-.02em}
+#dialog .knoepfe{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+#meldung{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:#0B0D0C;color:#F1F4F2;padding:11px 18px;border-radius:12px;font-weight:600;opacity:0;transition:.3s var(--ease);z-index:90;max-width:80vw;border:1px solid rgba(184,255,44,.4)}
+#meldung.an{opacity:1;transform:translateX(-50%)}
+#meldung.fehler{border-color:var(--rot)}
+.hinweis{background:var(--gruen-hell);border:1px solid rgba(62,142,0,.25);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--text2);margin-bottom:14px}
+.hinweis.warn{background:rgba(217,58,80,.07);border-color:rgba(217,58,80,.3)}
+.abschnitt{border:1px solid var(--rand);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--flaeche)}
+.abschnitt.aus{opacity:.5}
+.abschnitt .zeile{display:flex;gap:8px;align-items:center}
+.abschnitt .zeile input[type=text]{flex:1}
+.pos{display:grid;grid-template-columns:26px minmax(0,1fr) 80px 90px 110px 110px 92px;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--linie)}
+.pos .nr{color:var(--text3);padding-top:8px;font-weight:700}
+.pos .summe{padding-top:8px;text-align:right;font-weight:700}
+.summen{margin-left:auto;width:320px;margin-top:12px}
+.summen div{display:flex;justify-content:space-between;padding:4px 0}
+.summen .gesamt{background:var(--neon);color:#0B0D0C;border-radius:10px;padding:9px 12px;font-weight:800;font-size:16px;margin-top:6px}
+.zwei{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.leitfrage{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--linie)}
+.leitfrage:last-child{border:0}
+.lfa{padding:4px 0 10px;border-bottom:1px solid var(--linie)}.lfa:last-child{border:0}.lfa .leitfrage{border:0;padding-bottom:4px}.lfa textarea{resize:vertical;min-height:38px;font-family:inherit}
+.leitfrage b{color:var(--gruen);min-width:22px}
+.unterlage{display:flex;gap:16px;align-items:center}
+.unterlage .bild{width:92px;height:120px;border-radius:10px;background:#0B0D0C;flex:none;display:flex;align-items:flex-end;padding:10px;color:#fff;font-weight:800;font-size:11px;line-height:1.1;position:relative;overflow:hidden}
+.unterlage .bild:before{content:"";position:absolute;right:-18px;top:-18px;width:60px;height:60px;border-radius:50%;border:3px solid var(--neon)}
+.unterlage .bild i{position:absolute;left:10px;top:10px;width:14px;height:14px;border-radius:4px;background:var(--neon)}
+@media (max-width:1250px){.r4{grid-template-columns:repeat(2,minmax(0,1fr))}.zwei{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="sperre">
+  <div class="schloss">
+    <svg class="marke" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Flurakio"><rect width="100" height="100" rx="26" fill="#050B1F"/><defs><mask id="mzf0" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><g fill="none" stroke-linejoin="miter"><path d="M34 80V30H64" stroke="#fff" stroke-width="22"/><path d="M34 80V30H64" stroke="#000" stroke-width="14"/></g></mask></defs><rect width="100" height="100" fill="#FFFFFF" mask="url(#mzf0)"/><defs><mask id="mzf1" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><g fill="none" stroke-linejoin="miter"><path d="M34 55H58" stroke="#fff" stroke-width="22"/><path d="M34 55H58" stroke="#000" stroke-width="14"/></g></mask></defs><rect width="100" height="100" fill="#FFFFFF" mask="url(#mzf1)"/><circle cx="70" cy="72" r="9" fill="#B8FF2C"/></svg>
+    <h1>Flurakio <span>KI-Beratung</span></h1>
+    <p></p>
+    <div class="felder" id="felder"><i></i><i></i><i></i><i></i></div>
+    <div class="tasten" id="tasten"></div>
+  </div>
+</div>
+
+<div id="app" class="unscharf">
+  <nav>
+    <div class="kopf">
+      <svg class="km" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Flurakio"><rect width="100" height="100" rx="26" fill="#050B1F"/><defs><mask id="nzf0" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><g fill="none" stroke-linejoin="miter"><path d="M34 80V30H64" stroke="#fff" stroke-width="22"/><path d="M34 80V30H64" stroke="#000" stroke-width="14"/></g></mask></defs><rect width="100" height="100" fill="#FFFFFF" mask="url(#nzf0)"/><defs><mask id="nzf1" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><g fill="none" stroke-linejoin="miter"><path d="M34 55H58" stroke="#fff" stroke-width="22"/><path d="M34 55H58" stroke="#000" stroke-width="14"/></g></mask></defs><rect width="100" height="100" fill="#FFFFFF" mask="url(#nzf1)"/><circle cx="70" cy="72" r="9" fill="#B8FF2C"/></svg>
+      <div style="min-width:0"><svg class="kw" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 641 120" role="img" aria-label="Flurakio"><defs><mask id="md0" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><path d="M9 100V9H60" transform="translate(0 0)"/></g><g stroke="#000" stroke-width="18"><path d="M9 100V9H60" transform="translate(0 0)"/></g></g></mask><mask id="md1" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><path d="M9 52H50" transform="translate(0 0)"/></g><g stroke="#000" stroke-width="18"><path d="M9 52H50" transform="translate(0 0)"/></g></g></mask><mask id="md2" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><path d="M9 0V91H56" transform="translate(75 0)"/></g><g stroke="#000" stroke-width="18"><path d="M9 0V91H56" transform="translate(75 0)"/></g></g></mask><mask id="md3" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><path d="M9 0V64A27 27 0 0 0 63 64V0" transform="translate(146 0)"/></g><g stroke="#000" stroke-width="18"><path d="M9 0V64A27 27 0 0 0 63 64V0" transform="translate(146 0)"/></g></g></mask><mask id="md4" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><path d="M9 100V9H39A21.5 21.5 0 0 1 39 52H9" transform="translate(233 0)"/></g><g stroke="#000" stroke-width="18"><path d="M9 100V9H39A21.5 21.5 0 0 1 39 52H9" transform="translate(233 0)"/></g></g></mask><mask id="md5" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><path d="M34 52L68 100" transform="translate(233 0)"/></g><g stroke="#000" stroke-width="18"><path d="M34 52L68 100" transform="translate(233 0)"/></g></g></mask><mask id="md6" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><path d="M2 100L39 4L76 100" transform="translate(318 0)"/></g><g stroke="#000" stroke-width="18"><path d="M2 100L39 4L76 100" transform="translate(318 0)"/></g></g></mask><mask id="md7" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><path d="M18 68H60" transform="translate(318 0)"/></g><g stroke="#000" stroke-width="18"><path d="M18 68H60" transform="translate(318 0)"/></g></g></mask><mask id="md8" maskUnits="userSpaceOnUse" x="-10" y="-20" width="649" height="140"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><g stroke="#fff" stroke-width="25.2"><circle cx="579" cy="50" r="41"/></g><g stroke="#000" stroke-width="18"><circle cx="579" cy="50" r="41"/></g></g></mask></defs><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md0)"/><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md1)"/><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md2)"/><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md3)"/><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md4)"/><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md5)"/><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md6)"/><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md7)"/><rect x="-10" y="-20" width="649" height="140" fill="#FFFFFF" mask="url(#md8)"/><g fill="none" stroke-linejoin="miter" stroke-miterlimit="2"><path d="M9 0V100" transform="translate(411 0)" stroke="#B8FF2C" stroke-width="18"/><path d="M66 0L24 52L70 100" transform="translate(411 0)" stroke="#B8FF2C" stroke-width="18"/><path d="M9 0V100" transform="translate(496 0)" stroke="#B8FF2C" stroke-width="18"/></g></svg><small>KI-Beratung</small></div>
+    </div>
+    <div id="navPunkte"></div>
+    <div class="unten">
+      <div class="trenner"></div>
+      <div class="punkt" data-act="thema"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.4A5.5 5.5 0 0 1 12.4 3.1L12 3z"/></svg><span id="themaText">Thema: Automatisch</span></div>
+      <div id="stand">Noch nichts gespeichert</div>
+    </div>
+  </nav>
+  <main id="inhalt"></main>
+</div>
+<div id="schleier"><div id="dialog"></div></div>
+<div id="meldung"></div>
+
+<script>
+"use strict";
+/* ================= Grundlagen ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const neueId = () => Math.random().toString(36).slice(2, 10);
+const heute = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const jetzt = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const datum = iso => iso && iso.length >= 10 ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "";
+const datumZeit = iso => iso ? datum(iso) + (iso.length >= 16 ? " " + iso.slice(11, 16) : "") : "";
+const plusTage = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+function zahl(v) {
+  if (v === null || v === undefined) return 0;
+  let s = String(v).trim().replace(/\s|€|%/g, "");
+  if (!s) return 0;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = parseFloat(s); return isFinite(n) ? n : 0;
+}
+const leerZ = v => String(v ?? "").trim() === "";
+const fz = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString("de-DE", {minimumFractionDigits: 0, maximumFractionDigits: d});
+const fh = n => fz(n, 1) + " h";
+const feuro = n => Math.round(n).toLocaleString("de-DE") + " €";
+const fgeld = c => (c / 100).toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
+const sauber = s => String(s || "").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue").replace(/ß/g, "ss").replace(/[^A-Za-z0-9_-]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "").slice(0, 40);
+
+function meldung(t, fehler) {
+  const m = $("#meldung"); m.textContent = t; m.className = "an" + (fehler ? " fehler" : "");
+  clearTimeout(meldung.u); meldung.u = setTimeout(() => m.className = "", fehler ? 6000 : 2800);
+}
+
+/* ================= Brücke zum Mac ================= */
+const MAC = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fl);
+const BEISPIEL = !MAC && new URLSearchParams(location.search).has("beispiel");
+async function mac(a, extra) {
+  if (MAC) return window.webkit.messageHandlers.fl.postMessage(Object.assign({a}, extra || {}));
+  // Vorschau im Browser (nur zum Ansehen und für die Bilder der Anleitung)
+  if (a === "pruefen") return {ok: /^\d{4}$/.test(extra.code)};
+  if (a === "laden") return {daten: BEISPIEL ? JSON.stringify(beispielDaten()) : (localStorage.getItem("fl_kib") || ""), ordner: "(Vorschau im Browser)"};
+  if (a === "speichern") { if (!BEISPIEL) localStorage.setItem("fl_kib", extra.daten); return {ok: true}; }
+  if (a === "dokument") { meldung("Im Programm öffnet sich hier die PDF-Ansicht."); return {ok: true, pdf: extra.modus === "fest" ? `${extra.rel}/${extra.datei}.pdf` : "vorschau.pdf", xmlDatei: "", netto: 0, ust: 0, brutto: 0, fehlt: []}; }
+  if (a === "gibtEs") return {da: (extra.dateien || []).map(() => true)};
+  if (a === "firmaVorschlag") return {firma: {}};
+  return {ok: true};
+}
+
+/* ================= Daten ================= */
+let D = null;
+function grunddaten() {
+  return {version: 1, firma: {firma: "", inhaber: "", web: "", ust_satz: "19", zahlungsziel: "14"},
+    einst: {stundensatz: "", wochenstunden: "40", arbeitstage: "5", arbeitswochen: "46"},
+    kunden: [], belege: [], berichte: [], vorlagen: standardVorlagen()};
+}
+function ergaenzen(d) {
+  const g = grunddaten();
+  for (const k of Object.keys(g)) if (d[k] === undefined) d[k] = g[k];
+  const sv = standardVorlagen();
+  for (const k of Object.keys(sv)) if (d.vorlagen[k] === undefined) d.vorlagen[k] = sv[k];
+  for (const k of Object.keys(sv.mails)) if (!d.vorlagen.mails[k]) d.vorlagen.mails[k] = sv.mails[k];
+  for (const k of d.kunden) for (const f of ["ablaeufe", "ziele", "konzepte", "partner", "protokoll"]) if (!k[f]) k[f] = [];
+  return d;
+}
+let speicherUhr = null;
+function speichernBald() { clearTimeout(speicherUhr); $("#stand").textContent = "Wird gespeichert …"; speicherUhr = setTimeout(speichernJetzt, 500); }
+async function speichernJetzt() {
+  clearTimeout(speicherUhr);
+  try { const r = await mac("speichern", {daten: JSON.stringify(D, null, 1)}); if (!r || !r.ok) throw new Error("nicht gespeichert");
+    $("#stand").textContent = "Gespeichert " + new Date().toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}); }
+  catch (e) { $("#stand").textContent = "Speichern ging nicht!"; meldung("Speichern ging nicht: " + (e.message || e), true); }
+}
+
+/* ================= Vorlagen (Startwerte, alles änderbar unter „Vorlagen“) ================= */
+function standardVorlagen() {
+  const A = (typ, titel, text = "") => ({typ, titel, text});
+  return {
+    berichte: [
+      {id: "potenzial", name: "KI-Potenzialbericht", titel1: "KI-Potenzial", titel2: "im Betrieb", untertitel: "{anzahl} Abläufe untersucht",
+        abschnitte: [A("kennzahlen", "Das Wichtigste in Kürze"),
+          A("text", "Ausgangslage", "Wir haben uns bei {firma} die Abläufe angesehen, die jede Woche wiederkommen. Für jeden Schritt haben wir aufgeschrieben, wie lange er dauert, wie oft er vorkommt und ob KI dabei helfen kann. Die Zahlen sind Schätzungen aus der Messung vor Ort, keine Garantie."),
+          A("ablaeufe", "Abläufe im Überblick"), A("schritte", "Abläufe im Detail"), A("empfehlungen", "Unsere Empfehlungen"),
+          A("bleibt", "Was beim Menschen bleibt"), A("rechenweg", "So haben wir gerechnet"),
+          A("naechster", "Nächster Schritt", "Wir fragen passende Umsetzungspartner an, vergleichen die Angebote und legen Ihnen eine Auswahl vor. Sie entscheiden.")]},
+      {id: "erstgespraech", name: "Kurzbericht Erstgespräch", titel1: "Erstgespräch", titel2: "Zusammenfassung", untertitel: "Gespräch vom {datum}",
+        abschnitte: [A("text", "Worum es ging", "Danke für das offene Gespräch. Hier steht kurz zusammengefasst, was wir besprochen haben."),
+          A("text", "Was wir gehört haben", ""), A("ziele", "Ihre Ziele"),
+          A("naechster", "Nächster Schritt", "Sie bekommen von uns ein schriftliches Angebot für die Ablaufanalyse. Erst wenn Sie zusagen, geht es los.")]},
+      {id: "ablaufanalyse", name: "Ablaufanalyse", titel1: "Ablaufanalyse", titel2: "Schritt für Schritt", untertitel: "Jeder Schritt mit Zeit je Woche und Einschätzung",
+        abschnitte: [A("text", "So sind wir vorgegangen", "Wir sind die Abläufe mit Ihrem Team Schritt für Schritt durchgegangen und haben gemessen, wie lange jeder Schritt dauert."),
+          A("schritte", "Die Abläufe im Detail"), A("rechenweg", "So haben wir gerechnet")]},
+      {id: "partner", name: "Partnervergleich", titel1: "Wer baut es", titel2: "für Sie?", untertitel: "Passende Anbieter angefragt und verglichen",
+        abschnitte: [A("text", "Worum es geht", "Wir haben passende Anbieter angefragt und ihre Angebote nebeneinandergelegt. Geprüft haben wir Erfahrung, Datenschutz, Start, Preis und Wartung. Sie entscheiden, wir begleiten."),
+          A("partner", "Die Angebote im Vergleich"),
+          A("naechster", "Nächster Schritt", "Sie sagen uns, mit welchem Partner Sie sprechen möchten. Wir vereinbaren den Termin und sind auf Wunsch dabei.")]},
+      {id: "zwischen", name: "Zwischenbericht Umsetzung", titel1: "Zwischenstand", titel2: "Umsetzung", untertitel: "Stand vom {datum}",
+        abschnitte: [A("konzepte", "Was gerade umgesetzt wird"), A("ziele", "Ziele und Stand"), A("erreicht", "Was schon erreicht ist"),
+          A("naechster", "Nächste Schritte", "")]},
+      {id: "abschluss", name: "Abschlussbericht", titel1: "Abschluss", titel2: "Was erreicht wurde", untertitel: "Beratung von {firma}",
+        abschnitte: [A("kennzahlen_erreicht", "Ergebnis in Zahlen"), A("erreicht", "Vorher und nachher"), A("ziele", "Ziele"), A("konzepte", "Umgesetzte Konzepte"),
+          A("text", "Fazit", ""), A("naechster", "Wie es weitergeht", "")]}],
+    leistungen: [
+      {bez: "Erstgespräch", besch: "Telefon oder Videocall", einheit: "Pauschale", preis: "0"},
+      {bez: "Ablaufanalyse vor Ort", besch: "", einheit: "Tag", preis: ""},
+      {bez: "Ablaufanalyse per Videocall", besch: "", einheit: "Stunde", preis: ""},
+      {bez: "KI-Potenzialbericht", besch: "Schriftlicher Bericht mit Zahlen, Empfehlungen und erstem Schritt", einheit: "Pauschale", preis: ""},
+      {bez: "Vorstellung des Berichts", besch: "", einheit: "Stunde", preis: ""},
+      {bez: "Umsetzungspartner finden", besch: "Anbieter anfragen, Angebote vergleichen, Auswahl vorlegen", einheit: "Pauschale", preis: ""},
+      {bez: "Begleitung der Umsetzung", besch: "Abstimmung mit dem Partner, Prüfung bis zur Abnahme", einheit: "Stunde", preis: ""},
+      {bez: "Fahrtkosten", besch: "", einheit: "km", preis: ""}],
+    mails: {
+      bericht: {betreff: "{titel} – {firma}", text: "{anrede}\n\nim Anhang finden Sie den Bericht „{titel}“.\n\nWenn Sie Fragen dazu haben, rufen Sie mich gern an.\n\nMit freundlichen Grüßen\n{inhaber}\n{absender}\n{telefon}"},
+      angebot: {betreff: "Angebot {nr} – {firma}", text: "{anrede}\n\nvielen Dank für das Gespräch. Im Anhang finden Sie unser Angebot {nr}.\n\nWenn alles passt, reicht eine kurze Antwort auf diese Mail.\n\nMit freundlichen Grüßen\n{inhaber}\n{absender}\n{telefon}"},
+      rechnung: {betreff: "Rechnung {nr} – {firma}", text: "{anrede}\n\nim Anhang finden Sie die Rechnung {nr}. Die Rechnungsdaten stecken als E-Rechnung (ZUGFeRD) im PDF.\n\nMit freundlichen Grüßen\n{inhaber}\n{absender}\n{telefon}"},
+      protokoll: {betreff: "Protokoll unserer Zusammenarbeit – {firma}", text: "{anrede}\n\nim Anhang finden Sie das Protokoll mit allem, was wir bisher gemacht haben.\n\nMit freundlichen Grüßen\n{inhaber}\n{absender}\n{telefon}"},
+      konzept: {betreff: "Konzept: {titel} – {firma}", text: "{anrede}\n\nim Anhang finden Sie das Konzept „{titel}“.\n\nMit freundlichen Grüßen\n{inhaber}\n{absender}\n{telefon}"},
+      leitfaden: {betreff: "Bewertungsbogen – {firma}", text: "{anrede}\n\nim Anhang finden Sie den Bewertungsbogen aus unserem Gespräch mit Ihren Antworten. Wenn etwas fehlt oder nicht stimmt, geben Sie mir kurz Bescheid.\n\nMit freundlichen Grüßen\n{inhaber}\n{absender}\n{telefon}"},},
+    leitfaden: [
+      {titel: "Erstgespräch", fragen: ["Was macht Ihr Betrieb, wie viele Leute arbeiten dort?", "Wo geht im Alltag am meisten Zeit verloren?", "Welche Arbeit wiederholt sich jede Woche?", "Was soll in einem Jahr anders sein?", "Wer entscheidet über die Umsetzung, wer muss mitreden?", "Gibt es schon Programme, die bleiben müssen?"]},
+      {titel: "Ablauf bewerten", fragen: ["Wie oft kommt der Ablauf vor (Tag, Woche, Monat)?", "Wie lange dauert ein Durchgang, wie viele Personen machen das?", "Läuft er immer nach denselben Regeln ab?", "Liegen die Daten schon digital vor (Mail, PDF, Programm)?", "Was kostet ein Fehler in diesem Ablauf?", "Sind personenbezogene oder vertrauliche Daten dabei?", "Wo muss ein Mensch entscheiden oder freigeben?"]},
+      {titel: "Messen", fragen: ["Über welchen Zeitraum wird gemessen (z. B. zwei Wochen)?", "Wer schreibt die Zeiten auf?", "Sind die Wochen normal oder Ausnahmen (Urlaub, Saison)?", "Stundensatz für die Rechnung mit dem Betrieb abstimmen."]},
+      {titel: "Umsetzungspartner prüfen", fragen: ["Hat der Anbieter so etwas schon gebaut (Referenzen)?", "Wo liegen die Daten, gibt es einen Vertrag zur Auftragsverarbeitung?", "Festpreis oder laufende Kosten?", "Wer wartet das Programm, was kostet das?", "Wann kann es losgehen?", "Wie läuft die Abnahme?"]},
+      {titel: "Nach der Umsetzung", fragen: ["Zeit nach der Umsetzung neu messen.", "Ziele mit dem Betrieb durchgehen: erreicht, teilweise, nicht.", "Was hat das Team gemerkt, was nervt noch?", "Abschlussbericht schicken."]}],
+    kriterien: ["Kommt oft vor", "Feste Regeln", "Daten liegen digital vor", "Fehler kosten viel", "Wenig Ausnahmen"]
+  };
+}
+
+/* ================= Rechnen ================= */
+function werte(k) {
+  const e = D.einst || {};
+  const w = (f, std) => zahl(k && !leerZ(k[f]) ? k[f] : e[f]) || std;
+  return {stundensatz: zahl(k && !leerZ(k.stundensatz) ? k.stundensatz : e.stundensatz), wochenstunden: w("wochenstunden", 40), arbeitstage: w("arbeitstage", 5), arbeitswochen: w("arbeitswochen", 46)};
+}
+function schrittH(s, e) {
+  if (!leerZ(s.hDirekt)) return zahl(s.hDirekt);
+  const n = zahl(s.anzahl), min = zahl(s.minuten), p = leerZ(s.personen) ? 1 : zahl(s.personen);
+  const proWoche = s.einheit === "Tag" ? n * e.arbeitstage : s.einheit === "Monat" ? n * 12 / e.arbeitswochen : s.einheit === "Jahr" ? n / e.arbeitswochen : n;
+  return proWoche * min * p / 60;
+}
+function ablaufRechnen(a, k) {
+  const e = werte(k), satz = leerZ(a.stundensatz) ? e.stundensatz : zahl(a.stundensatz);
+  let heuteH = 0, spar = 0;
+  for (const s of a.schritte || []) { const h = schrittH(s, e); heuteH += h; spar += h * Math.min(100, Math.max(0, zahl(s.auto))) / 100; }
+  const jahrH = spar * e.arbeitswochen, euro = jahrH * satz, fte = spar / e.wochenstunden;
+  const einmal = zahl(a.kostenEinmal), monat = zahl(a.kostenMonat);
+  const nutzenMonat = euro / 12 - monat;
+  const amort = einmal > 0 && nutzenMonat > 0 ? einmal / nutzenMonat : null;
+  const nachher = leerZ(a.hNachher) ? null : zahl(a.hNachher);
+  const erreicht = nachher === null ? null : heuteH - nachher;
+  return {heute: heuteH, spar, jahrH, euro, satz, fte, einmal, monat, amort, nachher, erreicht, erreichtEuro: erreicht === null ? null : erreicht * e.arbeitswochen * satz};
+}
+function kundeRechnen(k) {
+  const s = {heute: 0, spar: 0, jahrH: 0, euro: 0, fte: 0, einmal: 0, monat: 0, erreicht: 0, erreichtEuro: 0, gemessen: 0, n: 0};
+  for (const a of k.ablaeufe || []) {
+    if (a.status === "verworfen") continue;
+    const r = ablaufRechnen(a, k); s.n++;
+    for (const f of ["heute", "spar", "jahrH", "euro", "fte", "einmal", "monat"]) s[f] += r[f];
+    if (r.erreicht !== null) { s.erreicht += r.erreicht; s.erreichtEuro += r.erreichtEuro; s.gemessen++; }
+  }
+  const nutzenMonat = s.euro / 12 - s.monat;
+  s.amort = s.einmal > 0 && nutzenMonat > 0 ? s.einmal / nutzenMonat : null;
+  s.e = werte(k);
+  return s;
+}
+function eignung(a) {
+  const n = (D.vorlagen.kriterien || []).filter(c => a.kriterien && a.kriterien[c]).length, m = (D.vorlagen.kriterien || []).length || 1;
+  return {n, m, text: n / m >= .8 ? "gut geeignet" : n / m >= .5 ? "teilweise" : n ? "eher nicht" : "nicht bewertet"};
+}
+function zielProzent(z) {
+  const a = zahl(z.ausgang), b = zahl(z.ziel), c = zahl(z.aktuell);
+  if (z.stand === "erreicht") return 100;
+  if (leerZ(z.aktuell) || a === b) return 0;
+  return Math.max(0, Math.min(100, (c - a) / (b - a) * 100));
+}
+
+/* ================= Zustand, Navigation ================= */
+let A = {seite: "start", id: null, tab: null};
+const NAV = [
+  ["start", "Übersicht", '<path d="M4 13h7V4H4zm0 7h7v-5H4zm9 0h7v-9h-7zm0-16v5h7V4z"/>'],
+  ["kunden", "Kunden", '<path d="M16 11a3.5 3.5 0 1 0-3.5-3.5A3.5 3.5 0 0 0 16 11zM8 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.7 0-7 1.3-7 4v2h7v-2c0-1.3.6-2.6 2-3.5A12 12 0 0 0 8 13zm8 0c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/>'],
+  ["berichte", "Berichte", '<path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM7 12v6h2v-6zm4-3v9h2V9zm4 5v4h2v-4z"/>'],
+  ["belege", "Angebote & Rechnungen", '<path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2zm3 5v2h8V7zm0 4v2h8v-2zm0 4v2h5v-2z"/>'],
+  ["leitfaden", "Leitfaden", '<path d="M4 4h10l6 6v10a2 2 0 0 1-2 2H4zm2 6.5 2 2 4-4-1.4-1.4L8 9.7l-.6-.6zm0 6 2 2 4-4-1.4-1.4L8 15.7l-.6-.6z"/>'],
+  ["vorlagen", "Vorlagen", '<path d="M3 3h8v8H3zm10 0h8v5h-8zM3 13h8v8H3zm10-3h8v11h-8z"/>'],
+  ["einstellungen", "Einstellungen", '<path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 3.5-3.5 3.5 3.5 0 0 1-3.5 3.5z"/>']];
+function navZeichnen() {
+  const zahlen = {kunden: D.kunden.length, berichte: D.berichte.length, belege: D.belege.filter(b => b.art === "rechnung" && b.status === "fest").length || ""};
+  const seiteNav = {kunde: "kunden", bericht: "berichte", beleg: "belege"}[A.seite] || A.seite;
+  $("#navPunkte").innerHTML = NAV.map(([id, t, p]) => `<div class="punkt${seiteNav === id ? " an" : ""}" data-act="geh" data-seite="${id}"><svg viewBox="0 0 24 24" fill="currentColor">${p}</svg><span>${t}</span>${zahlen[id] ? `<span class="zahl">${zahlen[id]}</span>` : ""}</div>`).join("");
+}
+function geh(seite, id = null, tab = null) { A = {seite, id, tab}; $("#inhalt").scrollTop = 0; zeigen(); }
+let OBJ = {}, objN = 0;
+const reg = o => { const k = "o" + (++objN); OBJ[k] = o; return k; };
+function zeigen() {
+  const oben = $("#inhalt").scrollTop;
+  OBJ = {}; objN = 0;
+  const f = SEITEN[A.seite] || SEITEN.start;
+  let html = "";
+  try { html = f(); } catch (e) { console.error(e); html = `<div class="hinweis warn">Fehler beim Anzeigen: ${esc(e.message)}</div>`; }
+  $("#inhalt").innerHTML = html;
+  $("#inhalt").scrollTop = oben;
+  navZeichnen();
+  const h = "#" + [A.seite, A.id, A.tab].filter(Boolean).join("/");
+  if (location.hash !== h) history.replaceState(null, "", h);
+}
+const kunde = id => D.kunden.find(k => k.id === id);
+const kundeOrdner = k => `Kunden/${k.ordner || (k.nr + "_" + sauber(k.firma))}`;
+function log(k, art, text, intern = false) { if (!k) return; k.protokoll.push({id: neueId(), zeit: jetzt(), art, text, dauer: "", intern}); }
+
+/* ================= Formular-Bausteine ================= */
+function feld(o, f, label, opt = {}) {
+  return `<label class="fe ${opt.cls || ""}" ${opt.stil ? `style="${opt.stil}"` : ""}><span>${label}</span><input type="${opt.type || "text"}" data-o="${reg(o)}" data-f="${f}" value="${esc(o[f])}" ${opt.ph ? `placeholder="${esc(opt.ph)}"` : ""} ${opt.calc ? 'data-neu="1"' : ""}></label>`;
+}
+function bereich(o, f, label, zeilen = 3, opt = {}) {
+  return `<label class="fe ${opt.cls || ""}"><span>${label}</span><textarea rows="${zeilen}" data-o="${reg(o)}" data-f="${f}" ${opt.ph ? `placeholder="${esc(opt.ph)}"` : ""}>${esc(o[f])}</textarea></label>`;
+}
+function wahl(o, f, label, optionen, opt = {}) {
+  return `<label class="fe ${opt.cls || ""}"><span>${label}</span><select data-o="${reg(o)}" data-f="${f}" data-neu="1">${optionen.map(x => { const [w, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(w)}"${String(o[f] ?? "") === String(w) ? " selected" : ""}>${esc(t)}</option>`; }).join("")}</select></label>`;
+}
+function haken(o, f, label) { return `<label class="fe check"><input type="checkbox" data-o="${reg(o)}" data-f="${f}" data-neu="1"${o[f] ? " checked" : ""}><span>${label}</span></label>`; }
+const tin = (o, f, opt = {}) => `<input class="tab-in ${opt.cls || ""}" data-o="${reg(o)}" data-f="${f}" value="${esc(o[f])}" ${opt.ph ? `placeholder="${esc(opt.ph)}"` : ""} ${opt.calc ? 'data-calc-neu="1"' : ""} ${opt.stil ? `style="${opt.stil}"` : ""}>`;
+const tsel = (o, f, opts) => `<select class="tab-in" data-o="${reg(o)}" data-f="${f}" data-neu="1">${opts.map(x => { const [w, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(w)}"${String(o[f] ?? "") === String(w) ? " selected" : ""}>${esc(t)}</option>`; }).join("")}</select>`;
+const titel = (vor, a, b, rechts = "") => `<div class="titelzeile"><div><div class="vorzeile">${vor}</div><h1 class="gross">${esc(a)} ${b ? `<span class="umr">${esc(b)}</span>` : ""}</h1></div><div class="rechts">${rechts}</div></div>`;
+const knopf = (act, t, cls = "", daten = "") => `<button class="knopf ${cls}" data-act="${act}" ${daten}>${t}</button>`;
+
+/* Eingaben: Wert sofort ins Objekt, Rechenfelder neu, beim Verlassen ggf. neu zeichnen */
+document.addEventListener("input", e => {
+  const el = e.target; if (!el.dataset || !el.dataset.o) return;
+  const o = OBJ[el.dataset.o]; if (!o) return;
+  o[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value;
+  speichernBald(); rechenfelder();
+});
+document.addEventListener("change", e => {
+  const el = e.target; if (!el.dataset || !el.dataset.o) return;
+  if (el.dataset.neu || el.dataset.calcNeu) { if (A.seite === "kunde" && el.dataset.f === "stand") zielGeaendert(OBJ[el.dataset.o]); zeigen(); }
+});
+function rechenfelder() {
+  document.querySelectorAll("[data-rechne]").forEach(el => { try { el.innerHTML = RECHNE[el.dataset.rechne](el.dataset); } catch (e) {} });
+}
+const RECHNE = {
+  schritt: d => { const k = kunde(d.k), a = k.ablaeufe.find(x => x.id === d.a), s = a.schritte.find(x => x.id === d.s); return fz(schrittH(s, werte(k)), 2) + " h"; },
+  ablauf: d => { const k = kunde(d.k), a = k.ablaeufe.find(x => x.id === d.a); return ablaufZahlen(a, k); },
+  kunde: d => kundeKpis(kunde(d.k)),
+  pos: d => { const b = D.belege.find(x => x.id === d.b), p = b.pos[+d.p]; return fgeld(Math.round(zahl(p.menge || 1) * zahl(p.preis) * 100)); },
+  summen: d => summenHtml(D.belege.find(x => x.id === d.b)),
+  ziel: d => { const k = kunde(d.k), z = k.ziele.find(x => x.id === d.z); return `<div class="fortschritt"><i style="width:${zielProzent(z)}%"></i></div>`; }
+};
+
+/* ================= Klicks ================= */
+document.addEventListener("click", async e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const f = AKT[el.dataset.act]; if (!f) return;
+  e.preventDefault();
+  try { await f(el.dataset, el); } catch (err) { console.error(err); meldung("Fehler: " + (err.message || err), true); }
+});
+
+/* ================= Dialoge ================= */
+let dialogAntwort = null;
+function dialog(html, knoepfe) {
+  return new Promise(res => {
+    dialogAntwort = res;
+    $("#dialog").innerHTML = html + `<div class="knoepfe">${knoepfe.map((k, i) => `<button class="knopf ${k.cls || ""}" data-dlg="${i}">${k.t}</button>`).join("")}</div>`;
+    $("#schleier").classList.add("an");
+    $("#dialog").querySelectorAll("[data-dlg]").forEach(b => b.onclick = () => { const k = knoepfe[+b.dataset.dlg]; const w = k.wert !== undefined ? k.wert : k.lesen ? k.lesen() : true; $("#schleier").classList.remove("an"); res(w); });
+    const erstes = $("#dialog").querySelector("input,textarea,select"); if (erstes) setTimeout(() => erstes.focus(), 30);
+  });
+}
+const frage = (titel, text, ja = "Ja", cls = "haupt") => dialog(`<h3>${esc(titel)}</h3><p class="leise">${text}</p>`, [{t: "Abbrechen", wert: false}, {t: ja, cls, wert: true}]);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#schleier").classList.contains("an")) { $("#schleier").classList.remove("an"); dialogAntwort && dialogAntwort(false); }
+  if (e.metaKey && e.key.toLowerCase() === "l" && !MAC) { e.preventDefault(); sperren(); }
+});
+
+/* ================= Platzhalter in Texten ================= */
+function platzhalter(t, k, extra = {}) {
+  const r = k ? kundeRechnen(k) : null;
+  const ans = k && k.ansprech ? k.ansprech.trim() : "";
+  const anrede = ans ? (/^(Frau|Herr)\s/.test(ans) ? `Guten Tag ${ans.startsWith("Frau") ? "sehr geehrte" : "sehr geehrter"} ${ans}` : `Guten Tag ${ans}`) + "," : "Guten Tag sehr geehrte Damen und Herren,";
+  const w = Object.assign({firma: k ? k.firma : "", ansprech: ans, anrede, datum: datum(heute()), anzahl: k ? (k.ablaeufe || []).filter(a => a.status !== "verworfen").length : "",
+    ersparnis_h: r ? fz(r.spar) : "", ersparnis_euro: r && r.euro ? feuro(r.euro) : "", inhaber: D.firma.inhaber || "", absender: D.firma.firma || "", telefon: D.firma.telefon || ""}, extra);
+  return String(t || "").replace(/\{(\w+)\}/g, (m, n) => w[n] !== undefined ? w[n] : m);
+}
+
+/* ================= PDF: erst Ansicht, dann Speichern / Herunterladen / Mail ================= */
+const PDF_JOBS = {};
+async function pdfAnsehen(job) {
+  job.id = job.id || neueId(); PDF_JOBS[job.id] = job;
+  const r = await mac("dokument", {modus: "vorschau", art: job.art, datei: job.datei(), daten: JSON.stringify(job.daten("vorschau")),
+    ansicht: {id: job.id, titel: job.titel + " – Ansicht", speichernText: job.speichernText || "Speichern", dateiname: job.datei() + ".pdf", mailNachSpeichern: true}});
+  if (!r || !r.ok) { pdfFehler(r); return; }
+  if (!MAC) await pdfAktion("speichern", job.id);
+}
+function pdfFehler(r) {
+  if (r && r.fehlt && r.fehlt.length) { dialog(`<h3>Es fehlt noch etwas</h3><ul>${r.fehlt.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`, [{t: "OK", cls: "haupt"}]); return; }
+  meldung((r && r.fehler) || "PDF ging nicht", true);
+}
+window.pdfAktion = async function (was, id) {
+  const job = PDF_JOBS[id]; if (!job) return;
+  if (job.vorSpeichern && !(await job.vorSpeichern())) return;
+  const r = await mac("dokument", {modus: "fest", art: job.art, rel: job.rel(), datei: job.datei(), daten: JSON.stringify(job.daten("fest")),
+    nieUeberschreiben: !!job.nieUeberschreiben, zeigen: was !== "mail",
+    ansicht: {id, titel: job.titel, dateiname: job.datei() + ".pdf", mail: job.mail ? job.mail() : null}});
+  if (!r || !r.ok) { if (job.fehlschlag) job.fehlschlag(); pdfFehler(r); return; }
+  job.gespeichert(r); speichernBald(); zeigen();
+  meldung("Gespeichert: " + r.pdf);
+  if (was === "mail" && job.mail) { const m = job.mail(); await mac("mail", {an: m.an, betreff: m.betreff, text: m.text, dateien: [r.pdf]}); job.gemailt && job.gemailt(r.pdf); speichernBald(); zeigen(); }
+};
+window.pdfGemailt = function (id, datei) { const job = PDF_JOBS[id]; if (job && job.gemailt) { job.gemailt(datei); speichernBald(); zeigen(); } };
+// vorhandenes PDF ansehen
+async function dateiAnsehen(datei, titel, mail, beiMail) {
+  const id = neueId(); PDF_JOBS[id] = {gemailt: beiMail};
+  const r = await mac("ansehen", {datei, ansicht: {id, titel, mail, dateiname: datei.split("/").pop()}});
+  if (!r || !r.ok) meldung("Datei nicht gefunden: " + datei, true);
+}
+function mailFuer(art, k, extra = {}) {
+  const v = D.vorlagen.mails[art] || D.vorlagen.mails.bericht;
+  return {an: k ? k.email || "" : "", betreff: platzhalter(v.betreff, k, extra), text: platzhalter(v.text, k, extra)};
+}
+const kundeFuerPdf = k => ({nr: k.nr, firma: k.firma, zusatz: k.zusatz || "", ansprech: k.ansprech || "", strasse: k.strasse || "", plz: k.plz || "", ort: k.ort || "", email: k.email || "", leitweg: k.leitweg || ""});
+
+/* ================= Nummern ================= */
+function naechsteNr(praefix, liste) {
+  const j = heute().slice(0, 4), p = `${praefix}-${j}-`;
+  const max = liste.filter(x => (x.nr || "").startsWith(p)).reduce((m, x) => Math.max(m, parseInt(x.nr.slice(p.length)) || 0), 0);
+  return p + String(max + 1).padStart(4, "0");
+}
+
+/* =================================================================== SEITEN */
+const SEITEN = {};
+
+/* ---------- Übersicht ---------- */
+SEITEN.start = () => {
+  let spar = 0, euro = 0, erreicht = 0, aktiv = 0;
+  for (const k of D.kunden) { const r = kundeRechnen(k); spar += r.spar; euro += r.euro; erreicht += r.erreicht; if (k.status !== "Abgeschlossen") aktiv++; }
+  const offen = D.belege.filter(b => b.art === "rechnung" && b.status === "fest");
+  const offenSumme = offen.reduce((s, b) => s + (b.brutto || 0), 0);
+  const bald = [];
+  for (const k of D.kunden) {
+    for (const z of k.ziele) if (z.termin && z.stand !== "erreicht" && z.stand !== "verfehlt") bald.push({t: z.termin, k, text: "Ziel: " + z.titel});
+    for (const c of k.konzepte) for (const m of c.massnahmen || []) if (m.bis && !m.erledigt) bald.push({t: m.bis, k, text: `${c.titel}: ${m.t}`});
+  }
+  bald.sort((a, b) => a.t.localeCompare(b.t));
+  const letzte = [];
+  for (const k of D.kunden) for (const p of k.protokoll) letzte.push({p, k});
+  letzte.sort((a, b) => b.p.zeit.localeCompare(a.p.zeit));
+  return titel("Übersicht", "Guten Tag,", (D.firma.inhaber || "").split(" ")[0] || "", knopf("neuerKunde", "+ Kunde anlegen", "haupt")) +
+  `<div class="raster r4" style="margin-bottom:16px">
+    <div class="kpi schwarz"><small>Aktive Kunden</small><b>${aktiv}</b><span>von ${D.kunden.length} insgesamt</span></div>
+    <div class="kpi neon"><small>Ersparnis möglich</small><b>${fh(spar)}</b><span>je Woche, alle Kunden</span></div>
+    <div class="kpi"><small>Wert pro Jahr</small><b>${euro ? feuro(euro) : "–"}</b><span>${euro ? "nach den Stundensätzen" : "Stundensatz fehlt noch"}</span></div>
+    <div class="kpi"><small>Offene Rechnungen</small><b>${fgeld(offenSumme)}</b><span>${offen.length} Rechnung${offen.length === 1 ? "" : "en"}</span></div>
+  </div>
+  <div class="raster r2">
+    <div class="karte"><h2>Als Nächstes fällig</h2>${bald.length ? bald.slice(0, 8).map(x => `<div class="liste-zeile klick" data-act="kundeTab" data-id="${x.k.id}" data-tab="${x.text.startsWith("Ziel") ? "ziele" : "konzepte"}"><span class="chip ${x.t < heute() ? "rot" : x.t <= plusTage(heute(), 7) ? "gelb" : ""}">${datum(x.t)}</span><div class="wer"><b>${esc(x.text)}</b><span class="leise">${esc(x.k.firma)}</span></div></div>`).join("") : '<div class="leer">Nichts fällig. Ziele und Maßnahmen mit Datum erscheinen hier.</div>'}</div>
+    <div class="karte"><h2>Zuletzt passiert</h2>${letzte.length ? letzte.slice(0, 8).map(x => `<div class="liste-zeile klick" data-act="kundeTab" data-id="${x.k.id}" data-tab="protokoll"><span class="chip">${esc(x.p.art)}</span><div class="wer"><b>${esc(x.p.text)}</b><span class="leise">${esc(x.k.firma)} · ${datumZeit(x.p.zeit)}</span></div></div>`).join("") : '<div class="leer">Noch nichts im Protokoll.</div>'}</div>
+  </div>
+  <div class="karte"><h2>Kunden</h2>${kundenTabelle(D.kunden.slice(0, 8))}</div>`;
+};
+
+/* ---------- Kunden ---------- */
+const STATI = ["Erstgespräch", "Angebot", "Analyse", "Bericht", "Partnersuche", "Umsetzung", "Abgeschlossen"];
+function kundenTabelle(liste) {
+  if (!liste.length) return `<div class="leer">Noch keine Kunden. ${knopf("neuerKunde", "+ Kunde anlegen", "haupt klein")}</div>`;
+  return `<table class="tab"><thead><tr><th>Nr.</th><th>Firma</th><th>Ansprechperson</th><th>Stand</th><th class="r">Abläufe</th><th class="r">Ersparnis/Woche</th><th class="r">Erreicht/Woche</th></tr></thead><tbody>${liste.map(k => { const r = kundeRechnen(k); return `<tr class="klick" data-act="kunde" data-id="${k.id}"><td class="leise">${esc(k.nr)}</td><td><b>${esc(k.firma)}</b><div class="leise">${esc([k.branche, k.ort].filter(Boolean).join(" · "))}</div></td><td>${esc(k.ansprech)}</td><td><span class="chip ${k.status === "Abgeschlossen" ? "" : "neon"}">${esc(k.status || "Erstgespräch")}</span></td><td class="r">${r.n}</td><td class="r">${fh(r.spar)}</td><td class="r">${r.gemessen ? fh(r.erreicht) : "–"}</td></tr>`; }).join("")}</tbody></table>`;
+}
+let kundenSuche = "";
+SEITEN.kunden = () => {
+  const s = kundenSuche.toLowerCase();
+  const liste = D.kunden.filter(k => !s || [k.firma, k.ansprech, k.ort, k.nr, k.branche].join(" ").toLowerCase().includes(s));
+  return titel("Kunden", "Kunden", "und Betriebe", knopf("neuerKunde", "+ Kunde anlegen", "haupt")) +
+    `<div class="karte"><input class="tab-in" style="max-width:340px;margin-bottom:12px" placeholder="Suchen: Firma, Ort, Nummer …" value="${esc(kundenSuche)}" oninput="kundenSuche=this.value;clearTimeout(window.__s);window.__s=setTimeout(()=>{zeigen();const i=document.querySelector('main input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">${kundenTabelle(liste)}</div>`;
+};
+
+const KTABS = [["ueberblick", "Überblick"], ["leitfaden", "Leitfaden"], ["ablaeufe", "Abläufe & Zeiten"], ["ziele", "Ziele"], ["konzepte", "Konzepte"], ["partner", "Partner"], ["berichte", "Berichte"], ["belege", "Angebote & Rechnungen"], ["protokoll", "Protokoll"]];
+SEITEN.kunde = () => {
+  const k = kunde(A.id); if (!k) { A.seite = "kunden"; return SEITEN.kunden(); }
+  const tab = A.tab || "ueberblick";
+  return titel(`${esc(k.nr)} · ${esc(k.status || "Erstgespräch")}`, k.firma || "Neuer Kunde", k.branche || "",
+      knopf("berichtNeu", "+ Bericht", "", `data-k="${k.id}"`) + knopf("belegNeu", "+ Angebot", "", `data-k="${k.id}" data-art="angebot"`) + knopf("belegNeu", "+ Rechnung", "", `data-k="${k.id}" data-art="rechnung"`) + knopf("protokollPdf", "Protokoll-PDF", "neon", `data-k="${k.id}"`)) +
+    `<div class="reiter">${KTABS.map(([id, t]) => `<div class="${tab === id ? "an" : ""}" data-act="kundeTab" data-id="${k.id}" data-tab="${id}">${t}${id === "ablaeufe" && k.ablaeufe.length ? ` <span class="leise">${k.ablaeufe.length}</span>` : ""}</div>`).join("")}</div>` +
+    (KUNDE_TAB[tab] || KUNDE_TAB.ueberblick)(k);
+};
+function kundeKpis(k) {
+  const r = kundeRechnen(k);
+  return `<div class="raster r4">
+    <div class="kpi"><small>Zeit heute</small><b>${fh(r.heute)}</b><span>je Woche, ${r.n} Abläufe</span></div>
+    <div class="kpi neon"><small>Ersparnis möglich</small><b>≈ ${fh(r.spar)}</b><span>je Woche · ${fh(r.jahrH)} im Jahr</span></div>
+    <div class="kpi"><small>Wert pro Jahr</small><b>${r.e.stundensatz ? feuro(r.euro) : "–"}</b><span>${r.e.stundensatz ? `bei ${fz(r.e.stundensatz, 2)} €/h` : "Stundensatz eintragen"}</span></div>
+    <div class="kpi schwarz"><small>Mitarbeiter-Zeit</small><b>${fz(r.fte, 2)}</b><span>Vollzeitstellen (${fz(r.e.wochenstunden)} h/Woche)</span></div>
+  </div>
+  <div class="raster r4" style="margin-top:14px">
+    <div class="kpi"><small>Kosten Umsetzung</small><b>${r.einmal ? feuro(r.einmal) : "–"}</b><span>einmalig${r.monat ? ` · ${feuro(r.monat)}/Monat` : ""}</span></div>
+    <div class="kpi"><small>Rechnet sich nach</small><b>${r.amort !== null ? fz(r.amort, 1) + " Mon." : "–"}</b><span>${r.amort !== null ? "Monaten" : "Kosten und Stundensatz nötig"}</span></div>
+    <div class="kpi ${r.gemessen ? "neon" : ""}"><small>Erreicht</small><b>${r.gemessen ? fh(r.erreicht) : "–"}</b><span>${r.gemessen ? `je Woche, ${r.gemessen} nachgemessen` : "nach Umsetzung nachmessen"}</span></div>
+    <div class="kpi"><small>Erreicht pro Jahr</small><b>${r.gemessen && r.e.stundensatz ? feuro(r.erreichtEuro) : "–"}</b><span>gemessen, nicht geschätzt</span></div>
+  </div>`;
+}
+const KUNDE_TAB = {};
+KUNDE_TAB.ueberblick = k => `<div data-rechne="kunde" data-k="${k.id}">${kundeKpis(k)}</div>
+  <div class="raster r2" style="margin-top:16px">
+    <div class="karte"><h2>Firma</h2><div class="raster r2">
+      ${feld(k, "firma", "Firma")}${feld(k, "branche", "Branche")}${feld(k, "ansprech", "Ansprechperson", {ph: "z. B. Frau Meier"})}${feld(k, "mitarbeiter", "Mitarbeiter im Betrieb")}
+      ${feld(k, "email", "E-Mail")}${feld(k, "telefon", "Telefon")}${feld(k, "strasse", "Straße und Hausnummer")}${feld(k, "zusatz", "Adresszusatz")}
+      ${feld(k, "plz", "PLZ")}${feld(k, "ort", "Ort")}${wahl(k, "status", "Stand", STATI)}${feld(k, "leitweg", "Leitweg-ID (nur Behörden)")}
+    </div></div>
+    <div class="karte"><h2>Rechenwerte für diesen Kunden</h2>
+      <p class="leise" style="margin-top:0">Leer lassen = Werte aus den Einstellungen (${fz(zahl(D.einst.stundensatz), 2) || "–"} €/h, ${D.einst.wochenstunden} h/Woche, ${D.einst.arbeitstage} Tage, ${D.einst.arbeitswochen} Wochen). Den Stundensatz mit dem Betrieb abstimmen: Lohn plus Nebenkosten je Stunde.</p>
+      <div class="raster r2">${feld(k, "stundensatz", "Kosten je Mitarbeiterstunde (€)", {calc: 1})}${feld(k, "wochenstunden", "Stunden je Vollzeitstelle und Woche", {calc: 1})}${feld(k, "arbeitstage", "Arbeitstage je Woche", {calc: 1})}${feld(k, "arbeitswochen", "Arbeitswochen je Jahr", {calc: 1})}</div>
+      <h2 style="margin-top:18px">Notizen</h2>${bereich(k, "notiz", "", 5)}
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">${knopf("ordner", "Kundenordner im Finder", "klein", `data-pfad="${esc(kundeOrdner(k))}"`)}${k.telefon ? knopf("anrufen", "Anrufen", "klein", `data-tel="${esc(k.telefon)}"`) : ""}${knopf("kundeLoeschen", "Kunde löschen", "klein weg", `data-k="${k.id}"`)}</div>
+    </div>
+  </div>`;
+
+/* ---------- Leitfaden beim Kunden (Bewertungsbogen ausfüllen) ---------- */
+function lfDaten(k) {
+  if (!k.leitfaden) k.leitfaden = {datum: heute(), gespraech: k.ansprech || "", antworten: {}, eignung: {}, eignungNotiz: {}};
+  const L = k.leitfaden; for (const f of ["antworten", "eignung", "eignungNotiz"]) if (!L[f]) L[f] = {};
+  return L;
+}
+const lfSchluessel = (t, f) => t.titel + "|" + f;
+KUNDE_TAB.leitfaden = k => {
+  const L = lfDaten(k), kr = D.vorlagen.kriterien || [];
+  const ausgefuellt = Object.values(L.antworten).filter(x => String(x || "").trim()).length;
+  return `<div class="hinweis">Den Bewertungsbogen direkt im Gespräch ausfüllen. Alles wird sofort gespeichert. „Bewertungsbogen als PDF“ zeigt ihn auf dem Briefpapier: dort speichern (in den Kundenordner), per Mail schicken oder drucken. Die Fragen änderst du unter „Vorlagen → Leitfaden“.</div>
+  <div class="karte"><h2>Gespräch <span class="leise">${ausgefuellt} Antworten</span><span class="rechts">${knopf("leitfadenKundePdf", "Bewertungsbogen als PDF", "haupt klein", `data-k="${k.id}"`)}${knopf("leitfadenPdf", "Leeren Bogen", "klein")}</span></h2>
+    <div class="raster r2">${feld(L, "datum", "Datum", {type: "date"})}${feld(L, "gespraech", "Gesprächspartner", {ph: "z. B. Frau Meier, Geschäftsführung"})}</div>
+    ${L.datei ? `<p class="leise" style="margin-bottom:0">Zuletzt gespeichert: ${esc(L.datei)}</p>` : ""}</div>
+  <div class="raster r2" style="margin-top:16px">${D.vorlagen.leitfaden.map(t => `<div class="karte"><h2>${esc(t.titel)}</h2>${t.fragen.filter(f => String(f).trim()).map((f, i) => `<div class="lfa"><div class="leitfrage"><b>${i + 1}</b><span>${esc(f)}</span></div><textarea class="tab-in" rows="2" placeholder="Antwort / Notiz" data-o="${reg(L.antworten)}" data-f="${esc(lfSchluessel(t, f))}">${esc(L.antworten[lfSchluessel(t, f)] || "")}</textarea></div>`).join("")}</div>`).join("")}
+    <div class="karte"><h2>Eignung eines Ablaufs für KI</h2>${kr.map((c, i) => `<div class="lfa"><div class="leitfrage"><b>${i + 1}</b><span>${esc(c)}</span><span style="margin-left:auto;min-width:110px">${tsel(L.eignung, c, [["", "–"], ["ja", "ja"], ["nein", "nein"]])}</span></div>${tin(L.eignungNotiz, c, {ph: "Notiz"})}</div>`).join("")}</div>
+  </div>`;
+};
+
+/* ---------- Abläufe & Zeiten ---------- */
+function ablaufZahlen(a, k) {
+  const r = ablaufRechnen(a, k);
+  return `<div class="zahlen">
+    <div><small>Zeit heute</small><b>${fh(r.heute)}</b> <span class="leise">/Woche</span></div>
+    <div class="neon"><small>Automatisierbar</small><b>≈ ${fh(r.spar)}</b></div>
+    <div><small>Im Jahr</small><b>${fh(r.jahrH)}</b></div>
+    <div><small>Wert/Jahr</small><b>${r.satz ? feuro(r.euro) : "–"}</b></div>
+    <div><small>Vollzeitstellen</small><b>${fz(r.fte, 2)}</b></div>
+    <div><small>Rechnet sich nach</small><b>${r.amort !== null ? fz(r.amort, 1) + " Mon." : "–"}</b></div>
+    ${r.nachher !== null ? `<div class="neon"><small>Erreicht</small><b>${fh(r.erreicht)}</b></div>` : ""}
+  </div>`;
+}
+KUNDE_TAB.ablaeufe = k => {
+  const kr = D.vorlagen.kriterien || [];
+  return `<div class="hinweis">Jeden Ablauf in Schritte zerlegen. Je Schritt: wie oft, wie lange, wie viele Personen und wie viel davon KI übernehmen könnte (Schätzung in %). Wer die Stunden schon kennt, trägt sie direkt in „h/Woche direkt“ ein. Alles rechnet sofort mit.</div>
+  <div data-rechne="kunde" data-k="${k.id}" style="margin-bottom:16px">${kundeKpis(k)}</div>
+  ${k.ablaeufe.map((a, ai) => {
+    const eg = eignung(a);
+    return `<div class="ablauf">
+    <div class="kopf"><span class="chip schwarz">${ai + 1}</span><input value="${esc(a.name)}" data-o="${reg(a)}" data-f="name" placeholder="Name des Ablaufs, z. B. Eingangsrechnungen prüfen">
+      ${tsel(a, "status", ["erfasst", "empfohlen", "in Umsetzung", "umgesetzt", "verworfen"])}
+      <span class="chip ${eg.n / (eg.m || 1) >= .8 ? "neon" : ""}" title="Eignung für KI">${eg.text}</span>
+      <button class="ikon" data-act="ablaufSchieben" data-k="${k.id}" data-i="${ai}" data-r="-1" title="nach oben">↑</button><button class="ikon" data-act="ablaufSchieben" data-k="${k.id}" data-i="${ai}" data-r="1" title="nach unten">↓</button><button class="ikon" data-act="ablaufLoeschen" data-k="${k.id}" data-a="${a.id}" title="löschen">✕</button></div>
+    <div class="innen">
+      <div data-rechne="ablauf" data-k="${k.id}" data-a="${a.id}" style="margin-bottom:12px">${ablaufZahlen(a, k)}</div>
+      <table class="tab"><thead><tr><th>Schritt</th><th class="r">Wie oft</th><th>je</th><th class="r">Minuten</th><th class="r">Personen</th><th class="r">h/Woche direkt</th><th class="r">KI %</th><th class="r">h/Woche</th><th></th></tr></thead><tbody>
+      ${a.schritte.map((s, si) => `<tr><td>${tin(s, "name", {ph: "z. B. Rechnungen aus dem Postfach holen"})}</td><td class="r">${tin(s, "anzahl", {cls: "zahl", stil: "width:64px"})}</td><td>${tsel(s, "einheit", [["Tag", "Tag"], ["Woche", "Woche"], ["Monat", "Monat"], ["Jahr", "Jahr"]])}</td><td class="r">${tin(s, "minuten", {cls: "zahl", stil: "width:70px"})}</td><td class="r">${tin(s, "personen", {cls: "zahl", stil: "width:60px", ph: "1"})}</td><td class="r">${tin(s, "hDirekt", {cls: "zahl", stil: "width:70px"})}</td><td class="r">${tin(s, "auto", {cls: "zahl", stil: "width:56px", ph: "0"})}</td><td class="r"><b data-rechne="schritt" data-k="${k.id}" data-a="${a.id}" data-s="${s.id}">${fz(schrittH(s, werte(k)), 2)} h</b></td><td><button class="ikon" data-act="schrittLoeschen" data-k="${k.id}" data-a="${a.id}" data-i="${si}">✕</button></td></tr>`).join("")}
+      </tbody></table>
+      <div style="margin:10px 0 14px">${knopf("schrittNeu", "+ Schritt", "klein", `data-k="${k.id}" data-a="${a.id}"`)}</div>
+      <div class="raster r4">${feld(a, "bereich", "Bereich / Abteilung")}${feld(a, "messung", "Gemessen", {ph: "z. B. über 2 Wochen"})}${feld(a, "stundensatz", "Stundensatz nur hier (€)", {ph: "wie Kunde"})}${wahl(a, "prioritaet", "Priorität", ["hoch", "mittel", "niedrig", "nicht lohnend"])}
+        ${feld(a, "kostenEinmal", "Umsetzung einmalig (€)")}${feld(a, "kostenMonat", "Laufende Kosten (€/Monat)")}${feld(a, "hNachher", "Nach Umsetzung gemessen (h/Woche)")}${feld(a, "loesung", "Mögliche Lösung", {ph: "z. B. Rechnungen automatisch auslesen"})}</div>
+      <div class="raster r2" style="margin-top:12px">${bereich(a, "empfehlung", "Empfehlung für den Bericht", 2)}${bereich(a, "bleibt", "Bleibt beim Menschen", 2, {ph: "z. B. Rückfragen und die Freigabe"})}</div>
+      <div style="margin-top:12px"><span class="leise">Eignung prüfen:</span> ${kr.map(c => `<label class="fe check" style="display:inline-flex;margin-right:14px"><input type="checkbox" data-act="kriterium" data-k="${k.id}" data-a="${a.id}" data-c="${esc(c)}"${a.kriterien && a.kriterien[c] ? " checked" : ""}><span>${esc(c)}</span></label>`).join("")}</div>
+    </div></div>`; }).join("")}
+  ${knopf("ablaufNeu", "+ Ablauf erfassen", "haupt", `data-k="${k.id}"`)}`;
+};
+
+/* ---------- Ziele ---------- */
+function zielGeaendert(z) {
+  if (!z) return; const k = kunde(A.id);
+  if (z.stand === "erreicht" && !z.erreichtAm) { z.erreichtAm = heute(); log(k, "Ziel", `Ziel erreicht: ${z.titel}`); }
+  if (z.stand !== "erreicht") z.erreichtAm = "";
+  speichernBald();
+}
+KUNDE_TAB.ziele = k => `<div class="hinweis">Ziele mit einer Kennzahl festhalten: Ausgangswert, Zielwert und was gerade erreicht ist. Steht ein Ziel auf „erreicht“, landet das mit Datum im Protokoll.</div>
+  ${k.ziele.length ? k.ziele.map((z, i) => `<div class="karte">
+    <h2>${esc(z.titel || "Neues Ziel")}<span class="rechts"><span class="chip ${z.stand === "erreicht" ? "neon" : z.stand === "verfehlt" ? "rot" : ""}">${esc(z.stand)}</span><button class="ikon" data-act="zielLoeschen" data-k="${k.id}" data-i="${i}">✕</button></span></h2>
+    <div class="raster r4">${feld(z, "titel", "Ziel", {cls: "", ph: "z. B. Rechnungen schneller prüfen"})}${feld(z, "kennzahl", "Kennzahl", {ph: "z. B. Stunden je Woche"})}${feld(z, "termin", "Bis wann", {type: "date"})}${wahl(z, "stand", "Stand", ["offen", "läuft", "erreicht", "teilweise", "verfehlt"])}
+      ${feld(z, "ausgang", "Ausgangswert", {calc: 1})}${feld(z, "ziel", "Zielwert", {calc: 1})}${feld(z, "aktuell", "Aktuell erreicht", {calc: 1})}${feld(z, "einheit", "Einheit", {ph: "h, %, Tage …"})}</div>
+    <div style="margin-top:12px" data-rechne="ziel" data-k="${k.id}" data-z="${z.id}"><div class="fortschritt"><i style="width:${zielProzent(z)}%"></i></div></div>
+    <div style="margin-top:12px">${bereich(z, "notiz", "Was wurde erreicht, was fehlt noch?", 2)}</div>
+  </div>`).join("") : '<div class="karte leer">Noch keine Ziele.</div>'}
+  ${knopf("zielNeu", "+ Ziel festhalten", "haupt", `data-k="${k.id}"`)}`;
+
+/* ---------- Konzepte ---------- */
+KUNDE_TAB.konzepte = k => `<div class="hinweis">Ein Konzept beschreibt, wie ein Ablauf umgesetzt wird: Ziel, Lösung, Partner, Kosten und die Maßnahmen zum Abhaken. Jede erledigte Maßnahme steht im Protokoll.</div>
+  ${k.konzepte.length ? k.konzepte.map((c, i) => { const n = (c.massnahmen || []).length, d = (c.massnahmen || []).filter(m => m.erledigt).length; return `<div class="karte">
+    <h2>${esc(c.titel || "Neues Konzept")}<span class="rechts"><span class="chip ${c.status === "abgeschlossen" ? "neon" : ""}">${esc(c.status)}</span>${knopf("konzeptPdf", "Als PDF", "klein", `data-k="${k.id}" data-i="${i}"`)}<button class="ikon" data-act="konzeptLoeschen" data-k="${k.id}" data-i="${i}">✕</button></span></h2>
+    <div class="raster r4">${feld(c, "titel", "Titel")}${wahl(c, "ablaufId", "Gehört zu Ablauf", [["", "–"], ...k.ablaeufe.map(a => [a.id, a.name || "(ohne Namen)"])])}${wahl(c, "status", "Stand", ["Idee", "geplant", "in Umsetzung", "abgeschlossen"])}${wahl(c, "partnerId", "Umsetzungspartner", [["", "–"], ...k.partner.map(p => [p.id, p.name || "(ohne Namen)"])])}
+      ${feld(c, "start", "Start", {type: "date"})}${feld(c, "ende", "Fertig bis", {type: "date"})}${feld(c, "kosten", "Kosten (€)")}${feld(c, "verantwortlich", "Verantwortlich beim Kunden")}</div>
+    <div class="raster r2" style="margin-top:12px">${bereich(c, "ziel", "Ziel", 3)}${bereich(c, "beschreibung", "So wird es umgesetzt", 3)}</div>
+    <h2 style="margin-top:16px">Maßnahmen <span class="leise">${d} von ${n} erledigt</span></h2>
+    <div class="fortschritt" style="margin-bottom:10px"><i style="width:${n ? d / n * 100 : 0}%"></i></div>
+    <table class="tab"><thead><tr><th style="width:40px">✓</th><th>Maßnahme</th><th>Wer</th><th>Bis</th><th></th></tr></thead><tbody>
+    ${(c.massnahmen || []).map((m, mi) => `<tr><td><input type="checkbox" data-act="massnahmeHaken" data-k="${k.id}" data-c="${i}" data-m="${mi}"${m.erledigt ? " checked" : ""}></td><td>${tin(m, "t", {ph: "z. B. Testlauf mit 20 Rechnungen"})}</td><td>${tin(m, "wer", {stil: "width:150px"})}</td><td><input type="date" class="tab-in" data-o="${reg(m)}" data-f="bis" value="${esc(m.bis)}" style="width:150px"></td><td><button class="ikon" data-act="massnahmeLoeschen" data-k="${k.id}" data-c="${i}" data-m="${mi}">✕</button></td></tr>`).join("")}
+    </tbody></table><div style="margin-top:10px">${knopf("massnahmeNeu", "+ Maßnahme", "klein", `data-k="${k.id}" data-c="${i}"`)}</div>
+  </div>`; }).join("") : '<div class="karte leer">Noch kein Konzept.</div>'}
+  ${knopf("konzeptNeu", "+ Konzept anlegen", "haupt", `data-k="${k.id}"`)}`;
+
+/* ---------- Partner ---------- */
+const PKRIT = [["erfahrung", "Erfahrung mit dem Thema"], ["daten", "Daten in Deutschland"], ["start", "Start möglich"], ["angebot", "Angebot"], ["preis", "Preis"], ["wartung", "Wartung"], ["referenzen", "Referenzen"]];
+KUNDE_TAB.partner = k => `<div class="hinweis">Passende Anbieter anfragen und nebeneinanderlegen. Den empfohlenen Partner markieren, er steht dann im Bericht „Partnervergleich“ hervorgehoben.</div>
+  ${k.partner.length ? `<div class="raster r3">${k.partner.map((p, i) => `<div class="karte" style="${p.empfohlen ? "border:2px solid var(--neon)" : ""}">
+    <h2>${p.empfohlen ? '<span class="chip neon">Empfehlung</span>' : ""} ${esc(p.name || "Partner " + String.fromCharCode(65 + i))}<span class="rechts"><button class="ikon" data-act="partnerLoeschen" data-k="${k.id}" data-i="${i}">✕</button></span></h2>
+    <div class="raster" style="gap:9px">${feld(p, "name", "Name")}${feld(p, "art", "Art", {ph: "z. B. Agentur, 12 Personen"})}${feld(p, "kontakt", "Kontakt")}
+    ${PKRIT.map(([f, t]) => feld(p, f, t)).join("")}${bereich(p, "notiz", "Notiz", 2)}${haken(p, "empfohlen", "Diesen Partner empfehlen")}</div></div>`).join("")}</div>` : '<div class="karte leer">Noch keine Partner.</div>'}
+  ${knopf("partnerNeu", "+ Partner anlegen", "haupt", `data-k="${k.id}"`)}`;
+
+/* ---------- Berichte (Kunde) ---------- */
+function berichtListe(liste, mitKunde) {
+  if (!liste.length) return '<div class="leer">Noch keine Berichte.</div>';
+  return `<table class="tab"><thead><tr><th>Nr.</th><th>Bericht</th>${mitKunde ? "<th>Kunde</th>" : ""}<th>Vorlage</th><th>Datum</th><th>Stand</th><th></th></tr></thead><tbody>${liste.slice().sort((a, b) => (b.datum || "").localeCompare(a.datum || "")).map(b => { const k = kunde(b.kundeId); return `<tr class="klick" data-act="bericht" data-id="${b.id}"><td class="leise">${esc(b.nr || "–")}</td><td><b>${esc(b.titel1)} ${esc(b.titel2)}</b></td>${mitKunde ? `<td>${esc(k ? k.firma : "?")}</td>` : ""}<td class="leise">${esc(b.vorlageName || "")}</td><td>${datum(b.datum)}</td><td>${b.gesendet ? '<span class="chip neon">an Mail übergeben</span>' : b.datei ? '<span class="chip">gespeichert</span>' : '<span class="chip">Entwurf</span>'}</td><td class="r">${b.datei ? knopf("dateiZeigen", "Ansehen", "klein", `data-datei="${esc(b.datei)}" data-b="${b.id}"`) : ""}</td></tr>`; }).join("")}</tbody></table>`;
+}
+KUNDE_TAB.berichte = k => `<div class="karte"><h2>Berichte für ${esc(k.firma)}<span class="rechts">${knopf("berichtNeu", "+ Bericht aus Vorlage", "haupt klein", `data-k="${k.id}"`)}</span></h2>${berichtListe(D.berichte.filter(b => b.kundeId === k.id))}</div>`;
+KUNDE_TAB.belege = k => `<div class="karte"><h2>Angebote und Rechnungen<span class="rechts">${knopf("belegNeu", "+ Angebot", "klein", `data-k="${k.id}" data-art="angebot"`)}${knopf("belegNeu", "+ Rechnung", "haupt klein", `data-k="${k.id}" data-art="rechnung"`)}</span></h2>${belegListe(D.belege.filter(b => b.kundeId === k.id))}</div>`;
+
+/* ---------- Protokoll ---------- */
+const PARTEN = ["Notiz", "Telefonat", "Termin vor Ort", "Videocall", "Mail", "Bericht", "Angebot", "Rechnung", "Ziel", "Konzept", "Sonstiges"];
+KUNDE_TAB.protokoll = k => {
+  const liste = k.protokoll.slice().sort((a, b) => b.zeit.localeCompare(a.zeit));
+  const dauer = k.protokoll.reduce((s, p) => s + zahl(p.dauer), 0);
+  return `<div class="hinweis">Alles, was für diesen Kunden gemacht wurde, mit Datum und Uhrzeit. Vieles trägt das Programm selbst ein (Bericht gespeichert, Angebot, Rechnung, Ziel erreicht, Maßnahme erledigt). Einträge mit „intern“ kommen nicht ins Protokoll-PDF für den Kunden.</div>
+  <div class="karte"><h2>Protokoll <span class="leise">${liste.length} Einträge · ${fz(dauer / 60, 1)} h erfasst</span><span class="rechts">${knopf("protokollNeu", "+ Eintrag", "haupt klein", `data-k="${k.id}"`)}${knopf("protokollPdf", "Protokoll als PDF", "neon klein", `data-k="${k.id}"`)}</span></h2>
+  ${liste.length ? `<table class="tab"><thead><tr><th style="width:170px">Wann</th><th style="width:150px">Art</th><th>Was</th><th class="r" style="width:90px">Minuten</th><th style="width:70px">intern</th><th></th></tr></thead><tbody>${liste.map(p => `<tr><td><input type="datetime-local" class="tab-in" data-o="${reg(p)}" data-f="zeit" value="${esc(p.zeit)}"></td><td>${tsel(p, "art", PARTEN.includes(p.art) ? PARTEN : [p.art, ...PARTEN])}</td><td>${tin(p, "text")}</td><td class="r">${tin(p, "dauer", {cls: "zahl", stil: "width:70px"})}</td><td><input type="checkbox" data-o="${reg(p)}" data-f="intern"${p.intern ? " checked" : ""}></td><td><button class="ikon" data-act="protokollLoeschen" data-k="${k.id}" data-p="${p.id}">✕</button></td></tr>`).join("")}</tbody></table>` : '<div class="leer">Noch keine Einträge.</div>'}</div>`;
+};
+
+/* ---------- Berichte (alle) und Bericht bearbeiten ---------- */
+SEITEN.berichte = () => titel("Berichte", "Berichte", "aus Vorlagen", knopf("berichtNeu", "+ Neuer Bericht", "haupt")) + `<div class="karte">${berichtListe(D.berichte, true)}</div>`;
+const BAUSTEINE = [["text", "Text"], ["kennzahlen", "Kennzahlen (Ersparnis, Geld, Stellen)"], ["kennzahlen_erreicht", "Kennzahlen erreicht"], ["ablaeufe", "Tabelle: Abläufe im Überblick"], ["schritte", "Tabellen: Schritte je Ablauf"], ["empfehlungen", "Empfehlungen"], ["bleibt", "Was beim Menschen bleibt"], ["ziele", "Ziele"], ["konzepte", "Konzepte"], ["partner", "Partnervergleich"], ["erreicht", "Vorher / nachher"], ["rechenweg", "So haben wir gerechnet"], ["protokoll", "Protokoll"], ["naechster", "Nächster Schritt (schwarzer Kasten)"]];
+const bausteinName = t => (BAUSTEINE.find(b => b[0] === t) || [t, t])[1];
+SEITEN.bericht = () => {
+  const b = D.berichte.find(x => x.id === A.id); if (!b) { A.seite = "berichte"; return SEITEN.berichte(); }
+  const k = kunde(b.kundeId);
+  return titel(`Bericht · ${esc(k ? k.firma : "")}`, b.titel1, b.titel2, knopf("zurueckKunde", "← zum Kunden", "", `data-k="${b.kundeId}" data-tab="berichte"`) + knopf("berichtAnsehen", "Ansehen (PDF)", "haupt", `data-b="${b.id}"`)) +
+  `<div class="zwei"><div>
+    ${b.abschnitte.map((s, i) => `<div class="abschnitt ${s.an === false ? "aus" : ""}"><div class="zeile"><input type="checkbox" data-o="${reg(s)}" data-f="an" data-neu="1"${s.an !== false ? " checked" : ""} title="im Bericht"><span class="chip">${esc(bausteinName(s.typ))}</span><input type="text" class="tab-in" data-o="${reg(s)}" data-f="titel" value="${esc(s.titel)}" placeholder="Überschrift"><button class="ikon" data-act="abschnittSchieben" data-b="${b.id}" data-i="${i}" data-r="-1">↑</button><button class="ikon" data-act="abschnittSchieben" data-b="${b.id}" data-i="${i}" data-r="1">↓</button><button class="ikon" data-act="abschnittLoeschen" data-b="${b.id}" data-i="${i}">✕</button></div>
+      ${["text", "naechster"].includes(s.typ) ? `<textarea class="tab-in" style="margin-top:8px;min-height:80px" data-o="${reg(s)}" data-f="text">${esc(s.text)}</textarea>` : `<div class="leise" style="margin-top:6px">${bausteinHilfe(s.typ)}</div><textarea class="tab-in" style="margin-top:6px;min-height:38px" data-o="${reg(s)}" data-f="text" placeholder="Optional: Satz vor der Tabelle">${esc(s.text)}</textarea>`}</div>`).join("")}
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><select class="tab-in" id="neuBaustein" style="max-width:320px">${BAUSTEINE.map(([w, t]) => `<option value="${w}">${t}</option>`).join("")}</select>${knopf("abschnittNeu", "+ Baustein einfügen", "klein", `data-b="${b.id}"`)}</div>
+  </div><div>
+    <div class="karte"><h2>Kopf</h2><div class="raster" style="gap:9px">${feld(b, "titel1", "Titel, erste Zeile")}${feld(b, "titel2", "Titel, zweite Zeile (Umriss)")}${feld(b, "untertitel", "Unterzeile")}${feld(b, "datum", "Datum", {type: "date"})}${haken(b, "beispiel", "Hinweis „Beispiel mit erfundenen Daten“ drucken")}</div></div>
+    <div class="karte"><h2>Fertig machen</h2><p class="leise" style="margin-top:0">„Ansehen“ öffnet das PDF. Dort: Speichern (in den Kundenordner), Speichern und per Mail, Herunterladen oder Drucken.</p>
+      <div style="display:flex;flex-direction:column;gap:8px">${knopf("berichtAnsehen", "Ansehen (PDF)", "haupt", `data-b="${b.id}"`)}${b.datei ? knopf("dateiZeigen", "Gespeicherte Fassung ansehen", "", `data-datei="${esc(b.datei)}" data-b="${b.id}"`) : ""}${knopf("berichtKopie", "Kopie anlegen", "", `data-b="${b.id}"`)}${knopf("berichtLoeschen", "Bericht löschen", "weg", `data-b="${b.id}"`)}</div>
+      ${b.datei ? `<p class="leise">Gespeichert: ${esc(b.datei)}${b.gespeichert ? " · " + datumZeit(b.gespeichert) : ""}</p>` : ""}</div>
+  </div></div>`;
+};
+function bausteinHilfe(t) {
+  return {kennzahlen: "Wird aus „Abläufe & Zeiten“ gerechnet: Ersparnis je Woche, Wert pro Jahr, Vollzeitstellen, Amortisation.", kennzahlen_erreicht: "Nachgemessene Zeiten aus „Abläufe & Zeiten“.",
+    ablaeufe: "Alle Abläufe mit Zeit heute, Ersparnis, Wert und Priorität.", schritte: "Je Ablauf eine Tabelle mit allen Schritten und Balken für KI %.", empfehlungen: "Aus den Feldern „Empfehlung“ und „Priorität“ der Abläufe.",
+    bleibt: "Aus dem Feld „Bleibt beim Menschen“.", ziele: "Aus dem Reiter „Ziele“.", konzepte: "Aus dem Reiter „Konzepte“ mit Maßnahmen.", partner: "Aus dem Reiter „Partner“.",
+    erreicht: "Vorher (Zeit heute) und nachher (nachgemessen) je Ablauf.", rechenweg: "Stundensatz, Wochenstunden, Arbeitswochen: damit jeder die Zahlen nachrechnen kann.", protokoll: "Alle nicht internen Protokolleinträge."}[t] || "";
+}
+
+/* Bericht -> Bausteine für das PDF */
+const mitEinheit = (w, e) => leerZ(w) ? "–" : [w, e].filter(Boolean).join(" ");
+function berichtBloecke(b, k) {
+  const r = kundeRechnen(k), e = r.e, out = [];
+  const aktiv = k.ablaeufe.filter(a => a.status !== "verworfen");
+  for (const s of b.abschnitte) {
+    if (s.an === false) continue;
+    const t = s.titel, vor = s.text ? platzhalter(s.text, k) : "";
+    const textVor = () => { if (vor && !["text", "naechster"].includes(s.typ)) out.push({typ: "text", text: vor}); };
+    switch (s.typ) {
+      case "text": if (vor.trim()) out.push({typ: "text", titel: t, text: vor}); break;
+      case "naechster": if (vor.trim()) out.push({typ: "kasten", titel: t || "Nächster Schritt", text: vor}); break;
+      case "kennzahlen": {
+        const w = [{t: "Ersparnis möglich", w: "≈ " + fh(r.spar), s: "je Woche", neon: true}, {t: "Im Jahr", w: fh(r.jahrH), s: `bei ${fz(e.arbeitswochen)} Arbeitswochen`}];
+        if (e.stundensatz) w.push({t: "Wert pro Jahr", w: feuro(r.euro), s: `bei ${fz(e.stundensatz, 2)} €/h`});
+        w.push({t: "Mitarbeiter-Zeit", w: fz(r.fte, 2), s: `Vollzeitstellen (${fz(e.wochenstunden)} h)`});
+        if (r.amort !== null) w.push({t: "Rechnet sich nach", w: fz(r.amort, 1) + " Mon.", s: `Umsetzung ${feuro(r.einmal)}`});
+        out.push({typ: "kennzahlen", titel: t, werte: w}); textVor();
+        break; }
+      case "kennzahlen_erreicht": {
+        out.push({typ: "kennzahlen", titel: t, werte: [{t: "Zeit vorher", w: fh(r.heute), s: "je Woche"}, {t: "Erreicht", w: r.gemessen ? fh(r.erreicht) : "–", s: "je Woche, nachgemessen", neon: true},
+          {t: "Im Jahr", w: r.gemessen ? fh(r.erreicht * e.arbeitswochen) : "–", s: `${fz(e.arbeitswochen)} Wochen`}, {t: "Wert pro Jahr", w: r.gemessen && e.stundensatz ? feuro(r.erreichtEuro) : "–", s: e.stundensatz ? `bei ${fz(e.stundensatz, 2)} €/h` : ""}]}); textVor(); break; }
+      case "ablaeufe": {
+        if (!aktiv.length) break; textVor();
+        const z = aktiv.map(a => { const x = ablaufRechnen(a, k); return [a.name || "–", fz(x.heute) + " h", "≈ " + fz(x.spar) + " h", x.satz ? feuro(x.euro) : "–", a.prioritaet || ""]; });
+        out.push({typ: "tabelle", titel: t, erste_fett: true, spalten: [{t: "Ablauf", b: 3.4}, {t: "Heute/Woche", b: 1.3, r: true}, {t: "Ersparnis/Woche", b: 1.5, r: true}, {t: "Wert/Jahr", b: 1.3, r: true}, {t: "Priorität", b: 1.2}],
+          zeilen: z, summe: ["Summe", fh(r.heute), "≈ " + fh(r.spar), e.stundensatz ? feuro(r.euro) : "", ""]}); break; }
+      case "schritte": {
+        let erst = true;
+        for (const a of aktiv) {
+          const x = ablaufRechnen(a, k);
+          out.push({typ: "tabelle", titel: (erst && t ? t + ": " : "Ablauf: ") + (a.name || ""), spalten: [{t: "Schritt", b: 4}, {t: "Zeit je Woche", b: 1.4, r: true}, {t: "Automatisierbar", b: 2.2}],
+            zeilen: a.schritte.map(s => [s.name || "–", fz(schrittH(s, e), 2) + " h", String(zahl(s.auto))]), balken: 2, summe: ["Summe" + (a.messung ? " (" + a.messung + ")" : ""), fh(x.heute), "davon ≈ " + fh(x.spar)]});
+          if (erst) { textVor(); erst = false; }
+          if (a.bleibt) out.push({typ: "notiz", text: "Bleibt beim Menschen: " + a.bleibt});
+        }
+        break; }
+      case "empfehlungen": {
+        const ord = {hoch: 0, mittel: 1, niedrig: 2, "nicht lohnend": 3};
+        const l = aktiv.filter(a => a.empfehlung || a.loesung).sort((x, y) => (ord[x.prioritaet] ?? 1) - (ord[y.prioritaet] ?? 1));
+        if (!l.length) break;
+        out.push({typ: "liste", titel: t, punkte: l.map(a => { const x = ablaufRechnen(a, k); return {t: a.loesung || a.name, s: [a.empfehlung, x.spar ? `spart ≈ ${fh(x.spar)} je Woche` : ""].filter(Boolean).join(" · "), chip: a.prioritaet || "", chipNeon: a.prioritaet === "hoch"}; })}); textVor(); break; }
+      case "bleibt": {
+        const l = aktiv.filter(a => a.bleibt); if (!l.length) break;
+        out.push({typ: "punkte", titel: t, punkte: l.map(a => ({t: a.name, s: a.bleibt}))}); textVor(); break; }
+      case "ziele": {
+        if (!k.ziele.length) break; textVor();
+        out.push({typ: "tabelle", titel: t, erste_fett: true, spalten: [{t: "Ziel", b: 3.2}, {t: "Ausgang", b: 1.1, r: true}, {t: "Ziel", b: 1.1, r: true}, {t: "Aktuell", b: 1.1, r: true}, {t: "Bis", b: 1.2}, {t: "Stand", b: 1.2}],
+          zeilen: k.ziele.map(z => [z.titel + (z.kennzahl ? " (" + z.kennzahl + ")" : ""), mitEinheit(z.ausgang, z.einheit), mitEinheit(z.ziel, z.einheit), mitEinheit(z.aktuell, z.einheit), datum(z.termin), z.stand + (z.erreichtAm ? " " + datum(z.erreichtAm) : "")])}); break; }
+      case "konzepte": {
+        if (!k.konzepte.length) break; textVor(); let erst = true;
+        for (const c of k.konzepte) {
+          const p = k.partner.find(x => x.id === c.partnerId);
+          out.push({typ: "text", titel: erst ? t : "", text: `${c.titel} (${c.status})` + [c.ziel ? "\nZiel: " + c.ziel : "", c.beschreibung ? "\n" + c.beschreibung : "", p ? "\nPartner: " + p.name : "", c.ende ? "\nFertig bis: " + datum(c.ende) : ""].join("")});
+          if ((c.massnahmen || []).length) out.push({typ: "tabelle", spalten: [{t: "Maßnahme", b: 4}, {t: "Wer", b: 1.5}, {t: "Bis", b: 1.2}, {t: "Erledigt", b: 1}], zeilen: c.massnahmen.map(m => [m.t, m.wer || "", datum(m.bis), m.erledigt ? "ja" : "offen"])});
+          erst = false;
+        }
+        break; }
+      case "partner": {
+        if (!k.partner.length) break; textVor();
+        const sp = [{t: "", b: 1.6}, ...k.partner.map((p, i) => ({t: (p.empfohlen ? "Empfehlung: " : "") + (p.name || "Partner " + String.fromCharCode(65 + i)), b: 1.4, f: p.empfohlen}))];
+        const zl = [["Art", ...k.partner.map(p => p.art || "")], ...PKRIT.map(([f, tt]) => [tt, ...k.partner.map(p => p[f] || "–")])];
+        out.push({typ: "tabelle", titel: t, spalten: sp, zeilen: zl, erste_fett: true});
+        const emp = k.partner.find(p => p.empfohlen); if (emp && emp.notiz) out.push({typ: "notiz", text: "Warum " + emp.name + ": " + emp.notiz});
+        break; }
+      case "erreicht": {
+        const l = aktiv.filter(a => !leerZ(a.hNachher)); if (!l.length) break; textVor();
+        out.push({typ: "tabelle", titel: t, erste_fett: true, spalten: [{t: "Ablauf", b: 3.2}, {t: "Vorher/Woche", b: 1.3, r: true}, {t: "Nachher/Woche", b: 1.3, r: true}, {t: "Gespart/Woche", b: 1.3, r: true}, {t: "Wert/Jahr", b: 1.3, r: true}],
+          zeilen: l.map(a => { const x = ablaufRechnen(a, k); return [a.name, fh(x.heute), fh(x.nachher), fh(x.erreicht), x.satz ? feuro(x.erreichtEuro) : "–"]; }), summe: ["Summe", "", "", fh(r.erreicht), e.stundensatz ? feuro(r.erreichtEuro) : ""]}); break; }
+      case "rechenweg":
+        out.push({typ: "text", titel: t, text: (vor ? vor + "\n" : "") + `Zeit je Woche = wie oft × Minuten × Personen. Ersparnis = Zeit × geschätzter Anteil, den KI übernehmen kann. Im Jahr = Ersparnis × ${fz(e.arbeitswochen)} Arbeitswochen.` + (e.stundensatz ? ` Wert = Stunden × ${fz(e.stundensatz, 2)} € je Mitarbeiterstunde.` : "") + ` Vollzeitstellen = Ersparnis ÷ ${fz(e.wochenstunden)} Stunden. Alle Werte sind Schätzungen auf Grundlage der Messung, keine Zusage.`}); break;
+      case "protokoll": {
+        const l = k.protokoll.filter(p => !p.intern).sort((a, b) => a.zeit.localeCompare(b.zeit)); if (!l.length) break; textVor();
+        out.push({typ: "tabelle", titel: t, spalten: [{t: "Wann", b: 1.4}, {t: "Art", b: 1.3}, {t: "Was", b: 4.5}], zeilen: l.map(p => [datumZeit(p.zeit), p.art, p.text])}); break; }
+    }
+  }
+  return out;
+}
+function berichtJob(b) {
+  const k = kunde(b.kundeId);
+  return {art: "bericht", titel: `${b.titel1} ${b.titel2}`.trim(), speichernText: "Speichern",
+    datei: () => `${b.nr || "Bericht"}_${sauber(b.titel1 + "_" + b.titel2)}`,
+    rel: () => kundeOrdner(k) + "/Berichte",
+    vorSpeichern: async () => { if (!b.nr) b.nr = naechsteNr("KB-BE", D.berichte); return true; },
+    daten: modus => ({firma: D.firma, kunde: kundeFuerPdf(k), dok: {vorzeile: "Bericht", titel1: platzhalter(b.titel1, k), titel2: platzhalter(b.titel2, k), untertitel: platzhalter(b.untertitel, k),
+      nr: b.nr || "", meta: [["Kunde", k.firma], ["Datum", datum(b.datum)], ["Nummer", b.nr || (modus === "fest" ? "" : "wird beim Speichern vergeben")], ["Ansprechperson", k.ansprech || ""]],
+      bloecke: berichtBloecke(b, k), hinweis: b.beispiel ? "Beispiel mit erfundenen Daten" : ""}}),
+    mail: () => mailFuer("bericht", k, {titel: `${b.titel1} ${b.titel2}`.trim()}),
+    gespeichert: r => { b.datei = r.pdf; b.gespeichert = jetzt(); log(k, "Bericht", `Bericht „${b.titel1} ${b.titel2}“ (${b.nr}) erstellt`); },
+    gemailt: () => { b.gesendet = jetzt(); log(k, "Mail", `Bericht „${b.titel1} ${b.titel2}“ in Apple Mail vorbereitet`); }};
+}
+
+/* ---------- Angebote & Rechnungen ---------- */
+let belegFilter = "alle";
+function belegListe(liste) {
+  if (!liste.length) return '<div class="leer">Noch nichts angelegt.</div>';
+  const stand = b => b.art === "angebot" ? (b.datei ? (b.angenommen ? '<span class="chip neon">angenommen</span>' : '<span class="chip">gespeichert</span>') : '<span class="chip">Entwurf</span>')
+    : b.status === "entwurf" ? '<span class="chip">Entwurf</span>' : b.status === "bezahlt" ? '<span class="chip neon">bezahlt</span>' : b.status === "storniert" ? '<span class="chip rot">storniert</span>' : b.art === "storno" ? '<span class="chip">Storno</span>' : `<span class="chip ${b.frist && b.frist < heute() ? "rot" : "gelb"}">offen bis ${datum(b.frist)}</span>`;
+  return `<table class="tab"><thead><tr><th>Nr.</th><th>Art</th><th>Kunde</th><th>Betreff</th><th>Datum</th><th class="r">Betrag</th><th>Stand</th></tr></thead><tbody>${liste.slice().sort((a, b) => (b.datum || "").localeCompare(a.datum || "") || (b.nr || "").localeCompare(a.nr || "")).map(b => { const k = kunde(b.kundeId); return `<tr class="klick" data-act="beleg" data-id="${b.id}"><td class="leise">${esc(b.nr || "–")}</td><td>${{angebot: "Angebot", rechnung: "Rechnung", storno: "Storno"}[b.art]}</td><td>${esc(k ? k.firma : "?")}</td><td>${esc(b.betreff)}</td><td>${datum(b.datum)}</td><td class="r"><b>${fgeld(belegSummen(b).brutto)}</b></td><td>${stand(b)}</td></tr>`; }).join("")}</tbody></table>`;
+}
+SEITEN.belege = () => {
+  const f = {alle: () => true, angebote: b => b.art === "angebot", offen: b => b.art === "rechnung" && (b.status === "fest" || b.status === "entwurf"), bezahlt: b => b.status === "bezahlt", storno: b => b.art === "storno" || b.status === "storniert"}[belegFilter];
+  return titel("Angebote & Rechnungen", "Angebote", "und Rechnungen", knopf("belegNeu", "+ Angebot", "", 'data-art="angebot"') + knopf("belegNeu", "+ Rechnung", "haupt", 'data-art="rechnung"')) +
+    `<div class="reiter">${[["alle", "Alle"], ["angebote", "Angebote"], ["offen", "Rechnungen offen"], ["bezahlt", "Bezahlt"], ["storno", "Storno"]].map(([id, t]) => `<div class="${belegFilter === id ? "an" : ""}" data-act="belegFilter" data-f="${id}">${t}</div>`).join("")}</div>
+    <div class="karte">${belegListe(D.belege.filter(f))}</div>
+    <p class="leise">Nummern: KB-AN (Angebot), KB-RE (Rechnung), KB-SR (Storno), fortlaufend je Jahr.</p>`;
+};
+function belegSummen(b) {
+  const klein = !!D.firma.kleinunternehmer, satz = klein ? 0 : zahl(D.firma.ust_satz || 19);
+  let netto = 0; for (const p of b.pos || []) if ((p.bez || "").trim() || zahl(p.preis)) netto += Math.round(zahl(leerZ(p.menge) ? 1 : p.menge) * zahl(p.preis) * 100);
+  if (b.art === "storno") netto = -Math.abs(netto);
+  const ust = Math.round(netto * satz / 100); return {netto, ust, brutto: netto + ust, satz, klein};
+}
+function summenHtml(b) {
+  const s = belegSummen(b);
+  return `${s.klein ? "" : `<div><span>Summe netto</span><b>${fgeld(s.netto)}</b></div><div><span>Umsatzsteuer ${fz(s.satz)} %</span><b>${fgeld(s.ust)}</b></div>`}<div class="gesamt"><span>${b.art === "angebot" ? "Angebotssumme" : "Gesamtbetrag"}</span><span>${fgeld(s.brutto)}</span></div>${s.klein ? '<div class="leise">Kleinunternehmer: ohne Umsatzsteuer</div>' : ""}`;
+}
+SEITEN.beleg = () => {
+  const b = D.belege.find(x => x.id === A.id); if (!b) { A.seite = "belege"; return SEITEN.belege(); }
+  const k = kunde(b.kundeId), fest = b.art !== "angebot" && b.status !== "entwurf";
+  const art = {angebot: "Angebot", rechnung: "Rechnung", storno: "Stornorechnung"}[b.art];
+  const sperr = fest ? "pointer-events:none;opacity:.75" : "";
+  return titel(`${art} · ${esc(k ? k.firma : "Kunde wählen")}`, art, b.nr || "Entwurf",
+      knopf("belegAnsehen", "Ansehen (PDF)", "haupt", `data-b="${b.id}"`) + (b.datei ? knopf("dateiZeigen", "Gespeichertes PDF", "", `data-datei="${esc(b.datei)}" data-beleg="${b.id}"`) : "")) +
+  (fest ? `<div class="hinweis">Diese ${art} ist festgeschrieben und kann nicht mehr geändert werden. Ein Fehler wird mit einer Stornorechnung korrigiert.</div>` : "") +
+  `<div class="zwei"><div>
+    <div class="karte" style="${sperr}"><h2>Kunde und Daten</h2><div class="raster r3">
+      ${wahl(b, "kundeId", "Kunde", [["", "– wählen –"], ...D.kunden.map(x => [x.id, `${x.nr} ${x.firma}`])])}${feld(b, "datum", b.art === "angebot" ? "Datum" : "Rechnungsdatum", {type: "date"})}
+      ${b.art === "angebot" ? feld(b, "gueltig", "Gültig bis", {type: "date"}) : feld(b, "leistungsdatum", "Leistungsdatum", {type: "date"})}
+      ${b.art !== "angebot" ? feld(b, "zeitraum_von", "oder Zeitraum von", {type: "date"}) + feld(b, "zeitraum_bis", "bis", {type: "date"}) + feld(b, "frist", "Zahlbar bis (leer = Zahlungsziel)", {type: "date"}) : ""}
+    </div><div style="margin-top:12px" class="raster">${feld(b, "betreff", "Betreff")}${bereich(b, "einleitung", "Text vor den Positionen", 2)}</div></div>
+    <div class="karte" style="${sperr}"><h2>Positionen <span class="leise">frei einfügen, aus den Leistungen übernehmen, verschieben</span></h2>
+      <div class="pos" style="font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--gruen);text-transform:uppercase;border:0"><span>Pos.</span><span>Bezeichnung / Beschreibung</span><span>Menge</span><span>Einheit</span><span>Einzelpreis €</span><span style="text-align:right">Gesamt</span><span></span></div>
+      ${(b.pos || []).map((p, i) => `<div class="pos"><span class="nr">${i + 1}</span><div style="display:flex;flex-direction:column;gap:5px">${tin(p, "bez", {ph: "Bezeichnung"})}<textarea class="tab-in" rows="1" data-o="${reg(p)}" data-f="besch" placeholder="Beschreibung (optional)">${esc(p.besch)}</textarea></div>${tin(p, "menge", {cls: "zahl", stil: "width:100%"})}${tin(p, "einheit")}${tin(p, "preis", {cls: "zahl", stil: "width:100%"})}<span class="summe" data-rechne="pos" data-b="${b.id}" data-p="${i}">${fgeld(Math.round(zahl(leerZ(p.menge) ? 1 : p.menge) * zahl(p.preis) * 100))}</span><span><button class="ikon" data-act="posSchieben" data-b="${b.id}" data-i="${i}" data-r="-1">↑</button><button class="ikon" data-act="posSchieben" data-b="${b.id}" data-i="${i}" data-r="1">↓</button><button class="ikon" data-act="posLoeschen" data-b="${b.id}" data-i="${i}">✕</button></span></div>`).join("")}
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${knopf("posNeu", "+ Freie Position", "klein", `data-b="${b.id}"`)}<select class="tab-in" id="leistungWahl" style="max-width:300px"><option value="">Aus Leistungen …</option>${D.vorlagen.leistungen.map((l, i) => `<option value="${i}">${esc(l.bez)}</option>`).join("")}</select>${knopf("posLeistung", "+ übernehmen", "klein", `data-b="${b.id}"`)}</div>
+      <div class="summen" data-rechne="summen" data-b="${b.id}">${summenHtml(b)}</div>
+    </div>
+    <div class="karte" style="${sperr}"><h2>Schluss</h2>${bereich(b, "schluss", "Text nach den Positionen", 3)}</div>
+  </div><div>
+    <div class="karte"><h2>Fertig machen</h2>
+      <p class="leise" style="margin-top:0">„Ansehen“ öffnet das PDF auf dem Briefpapier. ${b.art === "angebot" ? "Dort speichern (in den Kundenordner), per Mail schicken oder herunterladen." : "Dort „Festschreiben“: Die Rechnung bekommt ihre Nummer und die E-Rechnung (ZUGFeRD) und ist danach nicht mehr änderbar."}</p>
+      <div style="display:flex;flex-direction:column;gap:8px">${knopf("belegAnsehen", "Ansehen (PDF)", "haupt", `data-b="${b.id}"`)}
+      ${b.art === "angebot" ? knopf("angebotZuRechnung", "In Rechnung übernehmen", "", `data-b="${b.id}"`) + (b.datei ? knopf("angebotAngenommen", b.angenommen ? "Angenommen ✓" : "Als angenommen markieren", "", `data-b="${b.id}"`) : "") : ""}
+      ${b.art === "rechnung" && b.status === "fest" ? knopf("bezahlt", "Als bezahlt markieren", "neon", `data-b="${b.id}"`) + knopf("storno", "Stornieren", "weg", `data-b="${b.id}"`) : ""}
+      ${b.art === "rechnung" && b.status === "bezahlt" ? `<p class="leise">Bezahlt am ${datum(b.bezahltAm)}</p>` + knopf("unbezahlt", "Doch nicht bezahlt", "", `data-b="${b.id}"`) : ""}
+      ${!fest ? knopf("belegLoeschen", "Entwurf löschen", "weg", `data-b="${b.id}"`) : ""}</div>
+      ${b.datei ? `<p class="leise">PDF: ${esc(b.datei)}${b.xmlDatei ? "<br>XRechnung: " + esc(b.xmlDatei) : ""}</p>` : ""}
+    </div>
+    ${!D.firma.strasse || !D.firma.bank_iban ? `<div class="hinweis warn">Eigene Firmendaten fehlen noch (Adresse, Steuernummer, IBAN). ${knopf("geh", "Einstellungen", "klein", 'data-seite="einstellungen"')}</div>` : ""}
+  </div></div>`;
+};
+function belegJob(b) {
+  const k = kunde(b.kundeId), art = {angebot: "Angebot", rechnung: "Rechnung", storno: "Stornorechnung"}[b.art];
+  let neueNr = null;
+  return {art: b.art, titel: `${art} ${b.nr || ""}`.trim(), speichernText: b.art === "angebot" ? "Speichern" : "Festschreiben", nieUeberschreiben: b.art !== "angebot",
+    datei: () => `${b.nr || neueNr || art}_${sauber(k.firma)}`,
+    rel: () => `${kundeOrdner(k)}/${b.art === "angebot" ? "Angebote" : "Rechnungen"}`,
+    vorSpeichern: async () => {
+      if (b.art !== "angebot" && b.status !== "entwurf") { meldung("Schon festgeschrieben."); return false; }
+      if (b.art !== "angebot" && !(await frage("Rechnung festschreiben?", "Die Rechnung bekommt ihre Nummer, die E-Rechnung wird eingebettet. Danach lässt sie sich nicht mehr ändern, nur stornieren.", "Festschreiben"))) return false;
+      if (!b.nr) neueNr = naechsteNr({angebot: "KB-AN", rechnung: "KB-RE", storno: "KB-SR"}[b.art], D.belege);
+      return true; },
+    fehlschlag: () => { neueNr = null; },
+    daten: modus => ({firma: D.firma, kunde: kundeFuerPdf(k), beleg: Object.assign({}, b, {nr: b.nr || (modus === "fest" ? neueNr : ""), pos: (b.pos || []).map(p => ({bez: p.bez, besch: p.besch, menge: leerZ(p.menge) ? "1" : p.menge, einheit: p.einheit, preis: p.preis}))})}),
+    mail: () => mailFuer(b.art === "angebot" ? "angebot" : "rechnung", k, {nr: b.nr || neueNr}),
+    gespeichert: r => { if (!b.nr) b.nr = neueNr; b.datei = r.pdf; b.xmlDatei = r.xmlDatei || ""; b.gespeichertAm = jetzt();
+      if (b.art !== "angebot") { b.status = "fest"; b.frist = b.frist || r.frist || ""; b.brutto = r.brutto; b.netto = r.netto; b.ust = r.ust; }
+      log(k, b.art === "angebot" ? "Angebot" : "Rechnung", `${art} ${b.nr} über ${fgeld(belegSummen(b).brutto)} erstellt`); },
+    gemailt: () => { b.gesendet = jetzt(); log(k, "Mail", `${art} ${b.nr} in Apple Mail vorbereitet`); }};
+}
+
+/* ---------- Leitfaden ---------- */
+SEITEN.leitfaden = () => titel("Für die Beratung", "Leitfaden", "Firmen bewerten", knopf("leitfadenPdf", "Als PDF (Bewertungsbogen)", "haupt")) +
+  `<div class="hinweis">Die Fragen für Erstgespräch, Ablaufanalyse und Partnerwahl. Ändern unter „Vorlagen → Leitfaden“. Die Antworten gehören in den Kunden: Abläufe & Zeiten, Ziele, Partner, Notizen.</div>
+  <div class="raster r2">${D.vorlagen.leitfaden.map((t, ti) => `<div class="karte"><h2>${esc(t.titel)}</h2>${t.fragen.map((f, i) => `<div class="leitfrage"><b>${i + 1}</b><span>${esc(f)}</span></div>`).join("")}</div>`).join("")}
+  <div class="karte"><h2>Eignung eines Ablaufs für KI</h2><p class="leise" style="margin-top:0">Diese Punkte stehen bei jedem Ablauf zum Abhaken. Je mehr zutreffen, desto eher lohnt sich KI.</p>${(D.vorlagen.kriterien || []).map((c, i) => `<div class="leitfrage"><b>${i + 1}</b><span>${esc(c)}</span></div>`).join("")}</div></div>`;
+
+/* ---------- Vorlagen ---------- */
+let vorlagenTab = "berichte", vorlageOffen = null;
+SEITEN.vorlagen = () => {
+  const V = D.vorlagen;
+  let html = titel("Vorlagen", "Vorlagen", "für alles", "") + `<div class="reiter">${[["berichte", "Berichtsvorlagen"], ["leistungen", "Leistungen für Angebote"], ["mails", "Mailtexte"], ["leitfaden", "Leitfaden"]].map(([id, t]) => `<div class="${vorlagenTab === id ? "an" : ""}" data-act="vorlagenTab" data-t="${id}">${t}</div>`).join("")}</div>`;
+  if (vorlagenTab === "berichte") {
+    const v = V.berichte.find(x => x.id === vorlageOffen);
+    html += `<div class="zwei"><div>${v ? `<div class="karte"><h2>${esc(v.name)}<span class="rechts">${knopf("vorlageZu", "Fertig", "klein")}</span></h2>
+      <div class="raster r2">${feld(v, "name", "Name der Vorlage")}${feld(v, "untertitel", "Unterzeile")}${feld(v, "titel1", "Titel, erste Zeile")}${feld(v, "titel2", "Titel, zweite Zeile (Umriss)")}</div>
+      <p class="leise">Platzhalter: {firma} {ansprech} {datum} {anzahl} {ersparnis_h} {ersparnis_euro}</p>
+      ${v.abschnitte.map((s, i) => `<div class="abschnitt"><div class="zeile"><span class="chip">${esc(bausteinName(s.typ))}</span><input type="text" class="tab-in" data-o="${reg(s)}" data-f="titel" value="${esc(s.titel)}"><button class="ikon" data-act="vAbschnittSchieben" data-i="${i}" data-r="-1">↑</button><button class="ikon" data-act="vAbschnittSchieben" data-i="${i}" data-r="1">↓</button><button class="ikon" data-act="vAbschnittLoeschen" data-i="${i}">✕</button></div><textarea class="tab-in" style="margin-top:6px;min-height:${["text", "naechster"].includes(s.typ) ? 70 : 36}px" data-o="${reg(s)}" data-f="text" placeholder="${["text", "naechster"].includes(s.typ) ? "Text" : "Optional: Satz vor der Tabelle"}">${esc(s.text)}</textarea></div>`).join("")}
+      <div style="display:flex;gap:8px"><select class="tab-in" id="neuBaustein" style="max-width:320px">${BAUSTEINE.map(([w, t]) => `<option value="${w}">${t}</option>`).join("")}</select>${knopf("vAbschnittNeu", "+ Baustein", "klein")}</div></div>`
+      : `<div class="karte"><h2>Berichtsvorlagen<span class="rechts">${knopf("vorlageNeu", "+ Neue Vorlage", "haupt klein")}</span></h2>${V.berichte.map(x => `<div class="liste-zeile"><div class="wer"><b>${esc(x.name)}</b><span class="leise">${esc(x.titel1)} ${esc(x.titel2)} · ${x.abschnitte.length} Bausteine: ${x.abschnitte.map(s => esc(s.titel || bausteinName(s.typ))).join(", ")}</span></div>${knopf("vorlageAuf", "Bearbeiten", "klein", `data-v="${x.id}"`)}${knopf("vorlageKopie", "Kopie", "klein", `data-v="${x.id}"`)}<button class="ikon" data-act="vorlageLoeschen" data-v="${x.id}">✕</button></div>`).join("")}</div>`}</div>
+      <div class="karte"><h2>So funktioniert es</h2><p class="leise" style="margin-top:0">Eine Vorlage ist eine Reihenfolge von Bausteinen. Textbausteine schreibst du vor, Tabellen und Kennzahlen füllt das Programm aus den Daten des Kunden. Beim neuen Bericht wird die Vorlage kopiert, du kannst dann im Bericht alles ändern, ohne dass sich die Vorlage ändert.</p>
+      ${knopf("vorlagenZurueck", "Vorlagen auf Anfang setzen", "klein weg")}</div></div>`;
+  } else if (vorlagenTab === "leistungen") {
+    html += `<div class="karte"><h2>Leistungen <span class="leise">erscheinen im Angebot unter „Aus Leistungen …“. Preise trägst du selbst ein.</span></h2>
+      <table class="tab"><thead><tr><th>Bezeichnung</th><th>Beschreibung</th><th>Einheit</th><th class="r">Preis €</th><th></th></tr></thead><tbody>${V.leistungen.map((l, i) => `<tr><td>${tin(l, "bez")}</td><td>${tin(l, "besch")}</td><td>${tin(l, "einheit", {stil: "width:110px"})}</td><td class="r">${tin(l, "preis", {cls: "zahl", stil: "width:100px"})}</td><td><button class="ikon" data-act="leistungLoeschen" data-i="${i}">✕</button></td></tr>`).join("")}</tbody></table>
+      <div style="margin-top:10px">${knopf("leistungNeu", "+ Leistung", "klein")}</div></div>`;
+  } else if (vorlagenTab === "mails") {
+    html += `<p class="leise">Platzhalter: {anrede} {firma} {ansprech} {titel} {nr} {inhaber} {absender} {telefon} {datum}</p><div class="raster r2">${Object.entries(V.mails).map(([n, m]) => `<div class="karte"><h2>${{bericht: "Bericht", angebot: "Angebot", rechnung: "Rechnung", protokoll: "Protokoll", konzept: "Konzept", leitfaden: "Bewertungsbogen", unterlagen: "Broschüre"}[n] || n}</h2>${feld(m, "betreff", "Betreff")}<div style="height:8px"></div>${bereich(m, "text", "Text", 9)}</div>`).join("")}</div>`;
+  } else {
+    html += `<div class="raster r2">${V.leitfaden.map((t, ti) => `<div class="karte"><h2><input class="tab-in" data-o="${reg(t)}" data-f="titel" value="${esc(t.titel)}"><span class="rechts"><button class="ikon" data-act="lfLoeschen" data-t="${ti}">✕</button></span></h2>${t.fragen.map((f, i) => `<div class="leitfrage"><b>${i + 1}</b><input class="tab-in" data-act-in="lf" data-t="${ti}" data-i="${i}" value="${esc(f)}" oninput="D.vorlagen.leitfaden[${ti}].fragen[${i}]=this.value;speichernBald()"><button class="ikon" data-act="lfFrageLoeschen" data-t="${ti}" data-i="${i}">✕</button></div>`).join("")}<div style="margin-top:8px">${knopf("lfFrageNeu", "+ Frage", "klein", `data-t="${ti}"`)}</div></div>`).join("")}
+    <div class="karte"><h2>Eignungs-Kriterien</h2>${(V.kriterien || []).map((c, i) => `<div class="leitfrage"><b>${i + 1}</b><input class="tab-in" value="${esc(c)}" onchange="D.vorlagen.kriterien[${i}]=this.value;speichernBald()"><button class="ikon" data-act="kritLoeschen" data-i="${i}">✕</button></div>`).join("")}<div style="margin-top:8px">${knopf("kritNeu", "+ Kriterium", "klein")}</div></div></div>
+    <div style="margin-top:6px">${knopf("lfNeu", "+ Abschnitt", "klein")}</div>`;
+  }
+  return html;
+};
+
+/* ---------- Unterlagen ---------- */
+const UNTERLAGEN = [];   // freie Fassung: keine Broschüre
+SEITEN.unterlagen = () => titel("Unterlagen", "Broschüre", "und Anleitung", knopf("ordner", "Ordner im Finder", "", 'data-pfad="Unterlagen"')) +
+  `<div class="raster r2">${UNTERLAGEN.map((u, i) => `<div class="karte unterlage"><div class="bild"><i></i>${esc(u.titel)}</div><div style="flex:1"><h2>${esc(u.titel)}</h2><p class="leise">${esc(u.text)}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${knopf("unterlageAnsehen", "Ansehen", "haupt klein", `data-i="${i}"`)}${u.mail ? knopf("unterlagenMail", "An Kunden schicken …", "klein") : ""}</div></div></div>`).join("")}</div>
+  <div class="karte"><h2>Was mit Mails passiert</h2><p class="leise" style="margin:0">„Per Mail“ öffnet immer Apple Mail mit Empfänger, Betreff, Text und PDF im Anhang. Gesendet wird erst, wenn du in Apple Mail auf Senden drückst. Ins Protokoll schreibt das Programm deshalb „in Apple Mail vorbereitet“.</p></div>`;
+
+/* ---------- Einstellungen ---------- */
+SEITEN.einstellungen = () => {
+  const f = D.firma, e = D.einst;
+  return titel("Einstellungen", "Einstellungen", "", "") + `<div class="raster r2">
+  <div class="karte"><h2>Eigene Firmendaten (Briefpapier)</h2>
+    <p class="leise" style="margin-top:0">Diese Angaben kommen in Kopf, Fußzeile und E-Rechnung. Ein Logo gibt es nicht, oben steht der Firmenname.</p>
+    <div class="raster r2">${feld(f, "firma", "Firmenname")}${feld(f, "inhaber", "Inhaber")}${feld(f, "telefon", "Telefon")}${feld(f, "strasse", "Straße und Hausnummer")}${feld(f, "email", "E-Mail")}${feld(f, "plz", "PLZ")}${feld(f, "ort", "Ort")}${feld(f, "web", "Webseite")}${feld(f, "steuernr", "Steuernummer")}${feld(f, "ustid", "USt-IdNr.")}${feld(f, "bank_name", "Bank")}${feld(f, "bank_iban", "IBAN")}${feld(f, "bank_bic", "BIC")}${feld(f, "bank_inhaber", "Kontoinhaber")}${feld(f, "zahlungsziel", "Zahlungsziel (Tage)")}${feld(f, "ust_satz", "Umsatzsteuer %")}</div>
+    <div style="margin-top:10px">${haken(f, "kleinunternehmer", "Kleinunternehmer (§ 19 UStG, keine Umsatzsteuer)")}</div>
+    ${!f.ustid ? '<div class="hinweis warn" style="margin-top:10px">Ohne USt-IdNr. meldet das Prüfprogramm Mustang die E-Rechnung als ungültig (Regel BR-CO-26: Verkäufer muss erkennbar sein). Mit USt-IdNr. ist sie gültig (geprüft am 18.12.2026 mit Testdaten).</div>' : ""}</div>
+  <div><div class="karte"><h2>Rechenwerte (Standard für alle Kunden)</h2><p class="leise" style="margin-top:0">Im Kunden lassen sich die Werte einzeln ändern. Der Stundensatz ist am Anfang leer, damit nichts Erfundenes in einem Bericht steht.</p>
+    <div class="raster r2">${feld(e, "stundensatz", "Kosten je Mitarbeiterstunde (€)")}${feld(e, "wochenstunden", "Stunden je Vollzeitstelle und Woche")}${feld(e, "arbeitstage", "Arbeitstage je Woche")}${feld(e, "arbeitswochen", "Arbeitswochen je Jahr")}</div></div>
+  <div class="karte"><h2>Daten</h2><p class="leise" style="margin-top:0">Alles liegt im Ordner <b>Flurakio KI-Beratung</b> in Ihrem Benutzerordner: <b>KI_Beratung_Daten.json</b>, jeden Tag eine Sicherung in <b>_Sicherungen</b>, PDFs je Kunde unter <b>Kunden/</b>. Nichts geht ins Internet.</p>${knopf("ordner", "Ordner öffnen", "klein", 'data-pfad="Kunden"')}</div></div>
+  </div>`;
+};
+
+/* =================================================================== AKTIONEN */
+const AKT = {};
+AKT.geh = d => geh(d.seite);
+AKT.kunde = d => geh("kunde", d.id, "ueberblick");
+AKT.kundeTab = d => geh("kunde", d.id, d.tab);
+AKT.zurueckKunde = d => geh("kunde", d.k, d.tab);
+AKT.bericht = d => geh("bericht", d.id);
+AKT.beleg = d => geh("beleg", d.id);
+AKT.belegFilter = d => { belegFilter = d.f; zeigen(); };
+AKT.thema = () => { const t = {auto: "hell", hell: "dunkel", dunkel: "auto"}[localStorage.getItem("fl_kib_thema") || "auto"]; localStorage.setItem("fl_kib_thema", t); themaSetzen(); };
+AKT.sperren = () => sperren();
+AKT.ordner = d => mac("finder", {datei: d.pfad});
+AKT.anrufen = d => mac("link", {url: "tel:" + d.tel.replace(/[^\d+]/g, "")});
+
+AKT.neuerKunde = async () => {
+  const w = await dialog(`<h3>Kunde anlegen</h3><div class="raster" style="gap:10px;margin-top:12px"><label class="fe"><span>Firma</span><input id="nkF"></label><label class="fe"><span>Ansprechperson</span><input id="nkA" placeholder="z. B. Frau Meier"></label><label class="fe"><span>E-Mail</span><input id="nkE"></label></div>`,
+    [{t: "Abbrechen", wert: null}, {t: "Anlegen", cls: "haupt", lesen: () => ({f: $("#nkF").value.trim(), a: $("#nkA").value.trim(), e: $("#nkE").value.trim()})}]);
+  if (!w || !w.f) return;
+  const max = D.kunden.reduce((m, k) => Math.max(m, parseInt((k.nr || "").replace(/\D/g, "")) || 1000), 1000);
+  const k = {id: neueId(), nr: "K-" + (max + 1), firma: w.f, ansprech: w.a, email: w.e, status: "Erstgespräch", angelegt: heute(), ablaeufe: [], ziele: [], konzepte: [], partner: [], protokoll: []};
+  k.ordner = k.nr + "_" + sauber(k.firma);
+  log(k, "Notiz", "Kunde angelegt", true);
+  D.kunden.push(k); speichernBald(); geh("kunde", k.id, "ueberblick");
+};
+AKT.kundeLoeschen = async d => {
+  const k = kunde(d.k);
+  if (D.belege.some(b => b.kundeId === k.id && b.art !== "angebot" && b.status !== "entwurf")) { meldung("Für diesen Kunden gibt es festgeschriebene Rechnungen. Löschen geht nicht.", true); return; }
+  if (!(await frage("Kunde löschen?", `„${esc(k.firma)}“ mit allen Abläufen, Zielen, Konzepten, Berichten und Entwürfen wird aus dem Programm gelöscht. Die PDFs im Kundenordner bleiben liegen.`, "Löschen", "weg"))) return;
+  D.kunden = D.kunden.filter(x => x !== k); D.berichte = D.berichte.filter(b => b.kundeId !== k.id); D.belege = D.belege.filter(b => b.kundeId !== k.id);
+  speichernBald(); geh("kunden");
+};
+// Abläufe
+const neuerSchritt = () => ({id: neueId(), name: "", anzahl: "", einheit: "Woche", minuten: "", personen: "1", hDirekt: "", auto: ""});
+AKT.ablaufNeu = d => { const k = kunde(d.k); k.ablaeufe.push({id: neueId(), name: "", status: "erfasst", prioritaet: "mittel", schritte: [neuerSchritt(), neuerSchritt()], kriterien: {}}); speichernBald(); zeigen(); };
+AKT.ablaufLoeschen = async d => { const k = kunde(d.k), a = k.ablaeufe.find(x => x.id === d.a); if (!(await frage("Ablauf löschen?", `„${esc(a.name || "ohne Namen")}“ mit allen Schritten löschen?`, "Löschen", "weg"))) return; k.ablaeufe = k.ablaeufe.filter(x => x !== a); speichernBald(); zeigen(); };
+AKT.ablaufSchieben = d => { const k = kunde(d.k); schieben(k.ablaeufe, +d.i, +d.r); };
+AKT.schrittNeu = d => { const k = kunde(d.k); k.ablaeufe.find(x => x.id === d.a).schritte.push(neuerSchritt()); speichernBald(); zeigen(); };
+AKT.schrittLoeschen = d => { const k = kunde(d.k); k.ablaeufe.find(x => x.id === d.a).schritte.splice(+d.i, 1); speichernBald(); zeigen(); };
+AKT.kriterium = (d, el) => { const a = kunde(d.k).ablaeufe.find(x => x.id === d.a); a.kriterien = a.kriterien || {}; a.kriterien[d.c] = !a.kriterien[d.c]; speichernBald(); zeigen(); };
+function schieben(liste, i, r) { const j = i + r; if (j < 0 || j >= liste.length) return; [liste[i], liste[j]] = [liste[j], liste[i]]; speichernBald(); zeigen(); }
+// Ziele
+AKT.zielNeu = d => { kunde(d.k).ziele.push({id: neueId(), titel: "", kennzahl: "", einheit: "", ausgang: "", ziel: "", aktuell: "", termin: "", stand: "offen", notiz: ""}); speichernBald(); zeigen(); };
+AKT.zielLoeschen = async d => { if (!(await frage("Ziel löschen?", "Das Ziel wird gelöscht.", "Löschen", "weg"))) return; kunde(d.k).ziele.splice(+d.i, 1); speichernBald(); zeigen(); };
+// Konzepte
+AKT.konzeptNeu = d => { kunde(d.k).konzepte.push({id: neueId(), titel: "", status: "Idee", ablaufId: "", partnerId: "", ziel: "", beschreibung: "", massnahmen: []}); speichernBald(); zeigen(); };
+AKT.konzeptLoeschen = async d => { if (!(await frage("Konzept löschen?", "Das Konzept mit allen Maßnahmen wird gelöscht.", "Löschen", "weg"))) return; kunde(d.k).konzepte.splice(+d.i, 1); speichernBald(); zeigen(); };
+AKT.massnahmeNeu = d => { kunde(d.k).konzepte[+d.c].massnahmen.push({id: neueId(), t: "", wer: "", bis: "", erledigt: false}); speichernBald(); zeigen(); };
+AKT.massnahmeLoeschen = d => { kunde(d.k).konzepte[+d.c].massnahmen.splice(+d.m, 1); speichernBald(); zeigen(); };
+AKT.massnahmeHaken = d => { const k = kunde(d.k), c = k.konzepte[+d.c], m = c.massnahmen[+d.m]; m.erledigt = !m.erledigt; if (m.erledigt) { m.erledigtAm = heute(); log(k, "Konzept", `${c.titel}: ${m.t} erledigt`); } speichernBald(); zeigen(); };
+AKT.konzeptPdf = d => {
+  const k = kunde(d.k), c = k.konzepte[+d.i];
+  const kk = Object.assign({}, k, {konzepte: [c]});
+  const bl = berichtBloecke({abschnitte: [{typ: "konzepte", titel: "Konzept"}]}, kk);
+  const a = k.ablaeufe.find(x => x.id === c.ablaufId);
+  if (a) { const x = ablaufRechnen(a, k); bl.unshift({typ: "kennzahlen", titel: "Ablauf: " + a.name, werte: [{t: "Zeit heute", w: fh(x.heute), s: "je Woche"}, {t: "Ersparnis möglich", w: "≈ " + fh(x.spar), s: "je Woche", neon: true}, {t: "Wert pro Jahr", w: x.satz ? feuro(x.euro) : "–"}, {t: "Kosten", w: c.kosten ? feuro(zahl(c.kosten)) : "–"}]}); }
+  pdfAnsehen({art: "konzept", titel: "Konzept " + c.titel, datei: () => `Konzept_${sauber(c.titel)}_${heute()}`, rel: () => kundeOrdner(k) + "/Konzepte",
+    daten: () => ({firma: D.firma, kunde: kundeFuerPdf(k), dok: {vorzeile: "Konzept", titel1: c.titel || "Konzept", titel2: "", meta: [["Kunde", k.firma], ["Datum", datum(heute())], ["Stand", c.status]], bloecke: bl}}),
+    mail: () => mailFuer("konzept", k, {titel: c.titel}),
+    gespeichert: r => { c.datei = r.pdf; log(k, "Konzept", `Konzept „${c.titel}“ als PDF gespeichert`); }, gemailt: () => log(k, "Mail", `Konzept „${c.titel}“ in Apple Mail vorbereitet`)});
+};
+// Partner
+AKT.partnerNeu = d => { kunde(d.k).partner.push({id: neueId(), name: "", empfohlen: false}); speichernBald(); zeigen(); };
+AKT.partnerLoeschen = async d => { if (!(await frage("Partner löschen?", "Der Partner wird aus dem Vergleich gelöscht.", "Löschen", "weg"))) return; kunde(d.k).partner.splice(+d.i, 1); speichernBald(); zeigen(); };
+// Protokoll
+AKT.protokollNeu = async d => {
+  const k = kunde(d.k);
+  const w = await dialog(`<h3>Protokoll-Eintrag</h3><div class="raster r2" style="gap:10px;margin-top:12px"><label class="fe"><span>Wann</span><input type="datetime-local" id="peZ" value="${jetzt()}"></label><label class="fe"><span>Art</span><select id="peA">${PARTEN.map(p => `<option>${p}</option>`).join("")}</select></label></div><label class="fe" style="margin-top:10px"><span>Was wurde gemacht?</span><textarea id="peT" rows="3"></textarea></label><div class="raster r2" style="gap:10px;margin-top:10px"><label class="fe"><span>Dauer (Minuten)</span><input id="peD"></label><label class="fe check" style="margin-top:22px"><input type="checkbox" id="peI"><span>intern (nicht im PDF für den Kunden)</span></label></div>`,
+    [{t: "Abbrechen", wert: null}, {t: "Eintragen", cls: "haupt", lesen: () => ({zeit: $("#peZ").value || jetzt(), art: $("#peA").value, text: $("#peT").value.trim(), dauer: $("#peD").value, intern: $("#peI").checked})}]);
+  if (!w || !w.text) return;
+  k.protokoll.push(Object.assign({id: neueId()}, w)); speichernBald(); zeigen();
+};
+AKT.protokollLoeschen = d => { const k = kunde(d.k); k.protokoll = k.protokoll.filter(p => p.id !== d.p); speichernBald(); zeigen(); };
+AKT.protokollPdf = async d => {
+  const k = kunde(d.k);
+  const w = await dialog(`<h3>Protokoll für ${esc(k.firma)}</h3><p class="leise">Nur Einträge ohne „intern“. Zeitraum leer = alles.</p><div class="raster r2" style="gap:10px"><label class="fe"><span>von</span><input type="date" id="ppV"></label><label class="fe"><span>bis</span><input type="date" id="ppB"></label></div><label class="fe check" style="margin-top:10px"><input type="checkbox" id="ppD" checked><span>Dauer anzeigen</span></label>`,
+    [{t: "Abbrechen", wert: null}, {t: "Ansehen", cls: "haupt", lesen: () => ({v: $("#ppV").value, b: $("#ppB").value, d: $("#ppD").checked})}]);
+  if (!w) return;
+  const l = k.protokoll.filter(p => !p.intern && (!w.v || p.zeit.slice(0, 10) >= w.v) && (!w.b || p.zeit.slice(0, 10) <= w.b)).sort((a, b) => a.zeit.localeCompare(b.zeit));
+  if (!l.length) { meldung("Keine Einträge für das Protokoll.", true); return; }
+  const min = l.reduce((s, p) => s + zahl(p.dauer), 0);
+  const sp = [{t: "Wann", b: 1.5}, {t: "Art", b: 1.4}, {t: "Was", b: 4.6}]; if (w.d) sp.push({t: "Min.", b: .8, r: true});
+  const bl = [{typ: "kennzahlen", werte: [{t: "Einträge", w: String(l.length), neon: true}, {t: "Zeitraum", w: datum(l[0].zeit.slice(0, 10)), s: "bis " + datum(l[l.length - 1].zeit.slice(0, 10))}].concat(w.d && min ? [{t: "Erfasste Zeit", w: fh(min / 60)}] : [])},
+    {typ: "tabelle", titel: "Was wir gemacht haben", spalten: sp, zeilen: l.map(p => { const z = [datumZeit(p.zeit), p.art, p.text]; if (w.d) z.push(p.dauer || ""); return z; }), summe: w.d && min ? ["Summe", "", "", String(Math.round(min))] : null}];
+  pdfAnsehen({art: "protokoll", titel: "Protokoll " + k.firma, datei: () => `Protokoll_${sauber(k.firma)}_${heute()}`, rel: () => kundeOrdner(k) + "/Protokolle",
+    daten: () => ({firma: D.firma, kunde: kundeFuerPdf(k), dok: {vorzeile: "Protokoll", titel1: "Protokoll", titel2: "unserer Zusammenarbeit", untertitel: k.firma,
+      meta: [["Kunde", k.firma], ["Kundennummer", k.nr], ["Stand", datum(heute())], ["Zeitraum", w.v || w.b ? `${datum(w.v) || "Anfang"} – ${datum(w.b) || "heute"}` : "alles"]], bloecke: bl}}),
+    mail: () => mailFuer("protokoll", k),
+    gespeichert: r => { k.protokollDatei = r.pdf; log(k, "Sonstiges", "Protokoll als PDF gespeichert", true); }, gemailt: () => log(k, "Mail", "Protokoll in Apple Mail vorbereitet")});
+};
+// Berichte
+AKT.berichtNeu = async d => {
+  let kid = d.k;
+  const w = await dialog(`<h3>Neuer Bericht</h3><div class="raster" style="gap:10px;margin-top:12px">${kid ? "" : `<label class="fe"><span>Kunde</span><select id="nbK">${D.kunden.map(k => `<option value="${k.id}">${esc(k.nr + " " + k.firma)}</option>`).join("")}</select></label>`}<label class="fe"><span>Vorlage</span><select id="nbV">${D.vorlagen.berichte.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join("")}</select></label></div>`,
+    [{t: "Abbrechen", wert: null}, {t: "Anlegen", cls: "haupt", lesen: () => ({k: kid || ($("#nbK") && $("#nbK").value), v: $("#nbV").value})}]);
+  if (!w || !w.k) { if (w && !D.kunden.length) meldung("Erst einen Kunden anlegen.", true); return; }
+  const v = D.vorlagen.berichte.find(x => x.id === w.v), k = kunde(w.k);
+  const b = {id: neueId(), kundeId: k.id, vorlageId: v.id, vorlageName: v.name, titel1: platzhalter(v.titel1, k), titel2: platzhalter(v.titel2, k), untertitel: platzhalter(v.untertitel, k), datum: heute(),
+    abschnitte: v.abschnitte.map(s => ({id: neueId(), typ: s.typ, titel: s.titel, text: platzhalter(s.text, k), an: true}))};
+  D.berichte.push(b); speichernBald(); geh("bericht", b.id);
+};
+AKT.berichtAnsehen = d => { const b = D.berichte.find(x => x.id === d.b); pdfAnsehen(berichtJob(b)); };
+AKT.berichtKopie = d => { const b = D.berichte.find(x => x.id === d.b); const n = JSON.parse(JSON.stringify(b)); Object.assign(n, {id: neueId(), nr: "", datei: "", gesendet: "", gespeichert: "", datum: heute()}); D.berichte.push(n); speichernBald(); geh("bericht", n.id); };
+AKT.berichtLoeschen = async d => { if (!(await frage("Bericht löschen?", "Der Bericht wird aus dem Programm gelöscht. Ein gespeichertes PDF bleibt im Kundenordner.", "Löschen", "weg"))) return; const b = D.berichte.find(x => x.id === d.b); D.berichte = D.berichte.filter(x => x !== b); speichernBald(); geh("kunde", b.kundeId, "berichte"); };
+AKT.abschnittSchieben = d => schieben(D.berichte.find(x => x.id === d.b).abschnitte, +d.i, +d.r);
+AKT.abschnittLoeschen = d => { D.berichte.find(x => x.id === d.b).abschnitte.splice(+d.i, 1); speichernBald(); zeigen(); };
+AKT.abschnittNeu = d => { const t = $("#neuBaustein").value; D.berichte.find(x => x.id === d.b).abschnitte.push({id: neueId(), typ: t, titel: t === "text" ? "" : bausteinName(t).replace(/^Tabelle(n)?: /, ""), text: "", an: true}); speichernBald(); zeigen(); };
+AKT.dateiZeigen = d => {
+  if (d.b) { const b = D.berichte.find(x => x.id === d.b), k = kunde(b.kundeId); return dateiAnsehen(d.datei, `${b.titel1} ${b.titel2}`, mailFuer("bericht", k, {titel: `${b.titel1} ${b.titel2}`.trim()}), () => { b.gesendet = jetzt(); log(k, "Mail", `Bericht „${b.titel1} ${b.titel2}“ in Apple Mail vorbereitet`); }); }
+  if (d.beleg) { const b = D.belege.find(x => x.id === d.beleg), k = kunde(b.kundeId); return dateiAnsehen(d.datei, b.nr, mailFuer(b.art === "angebot" ? "angebot" : "rechnung", k, {nr: b.nr}), () => { b.gesendet = jetzt(); log(k, "Mail", `${b.nr} in Apple Mail vorbereitet`); }); }
+  return dateiAnsehen(d.datei, d.datei.split("/").pop(), null);
+};
+// Belege
+AKT.belegNeu = async d => {
+  if (!D.kunden.length) { meldung("Erst einen Kunden anlegen.", true); return; }
+  const b = {id: neueId(), art: d.art, kundeId: d.k || "", datum: heute(), status: "entwurf", betreff: d.art === "angebot" ? "KI-Beratung" : "", einleitung: "", schluss: "", pos: [{bez: "", besch: "", menge: "1", einheit: "Pauschale", preis: ""}]};
+  if (d.art === "angebot") { b.gueltig = plusTage(heute(), 30); b.einleitung = "vielen Dank für das Gespräch. Gern biete ich Ihnen folgende Leistungen an:"; b.schluss = "Das Angebot gilt bis zum genannten Datum. Bei Fragen rufen Sie mich gern an."; }
+  else { b.leistungsdatum = heute(); b.einleitung = "für unsere Leistungen erlaube ich mir, Ihnen Folgendes in Rechnung zu stellen:"; b.schluss = "Vielen Dank für die gute Zusammenarbeit."; }
+  if (!b.kundeId && D.kunden.length === 1) b.kundeId = D.kunden[0].id;
+  D.belege.push(b); speichernBald(); geh("beleg", b.id);
+};
+AKT.belegAnsehen = d => {
+  const b = D.belege.find(x => x.id === d.b);
+  if (!kunde(b.kundeId)) { meldung("Bitte zuerst einen Kunden wählen.", true); return; }
+  if (b.art !== "angebot" && b.status !== "entwurf") return b.datei ? AKT.dateiZeigen({datei: b.datei, beleg: b.id}) : null;
+  pdfAnsehen(belegJob(b));
+};
+AKT.posNeu = d => { D.belege.find(x => x.id === d.b).pos.push({bez: "", besch: "", menge: "1", einheit: "Stück", preis: ""}); speichernBald(); zeigen(); };
+AKT.posLeistung = d => { const i = $("#leistungWahl").value; if (i === "") { meldung("Erst eine Leistung wählen."); return; } const l = D.vorlagen.leistungen[+i]; D.belege.find(x => x.id === d.b).pos.push({bez: l.bez, besch: l.besch, menge: "1", einheit: l.einheit, preis: l.preis}); speichernBald(); zeigen(); };
+AKT.posLoeschen = d => { D.belege.find(x => x.id === d.b).pos.splice(+d.i, 1); speichernBald(); zeigen(); };
+AKT.posSchieben = d => schieben(D.belege.find(x => x.id === d.b).pos, +d.i, +d.r);
+AKT.belegLoeschen = async d => { if (!(await frage("Entwurf löschen?", "Der Entwurf wird gelöscht.", "Löschen", "weg"))) return; D.belege = D.belege.filter(x => x.id !== d.b); speichernBald(); geh("belege"); };
+AKT.angebotZuRechnung = d => { const a = D.belege.find(x => x.id === d.b); const b = {id: neueId(), art: "rechnung", kundeId: a.kundeId, datum: heute(), leistungsdatum: heute(), status: "entwurf", betreff: a.betreff, einleitung: "für unsere Leistungen erlaube ich mir, Ihnen Folgendes in Rechnung zu stellen:", schluss: "Vielen Dank für die gute Zusammenarbeit.", angebotId: a.id, pos: JSON.parse(JSON.stringify(a.pos))}; if (a.nr) b.einleitung += `\n(Grundlage: Angebot ${a.nr})`; D.belege.push(b); speichernBald(); geh("beleg", b.id); };
+AKT.angebotAngenommen = d => { const a = D.belege.find(x => x.id === d.b); a.angenommen = !a.angenommen; if (a.angenommen) log(kunde(a.kundeId), "Angebot", `Angebot ${a.nr} angenommen`); speichernBald(); zeigen(); };
+AKT.bezahlt = async d => { const b = D.belege.find(x => x.id === d.b); const w = await dialog(`<h3>Bezahlt am</h3><label class="fe"><span>Datum</span><input type="date" id="bzD" value="${heute()}"></label>`, [{t: "Abbrechen", wert: null}, {t: "Bezahlt", cls: "neon", lesen: () => $("#bzD").value}]); if (!w) return; b.status = "bezahlt"; b.bezahltAm = w; log(kunde(b.kundeId), "Rechnung", `Rechnung ${b.nr} bezahlt am ${datum(w)}`, true); speichernBald(); zeigen(); };
+AKT.unbezahlt = d => { const b = D.belege.find(x => x.id === d.b); b.status = "fest"; b.bezahltAm = ""; speichernBald(); zeigen(); };
+AKT.storno = async d => {
+  const r = D.belege.find(x => x.id === d.b);
+  if (!(await frage("Rechnung stornieren?", `Es wird eine Stornorechnung zu ${esc(r.nr)} angelegt. Du siehst sie dir an und schreibst sie fest.`, "Storno anlegen", "weg"))) return;
+  const s = {id: neueId(), art: "storno", kundeId: r.kundeId, datum: heute(), leistungsdatum: r.leistungsdatum, zeitraum_von: r.zeitraum_von, zeitraum_bis: r.zeitraum_bis, status: "entwurf", bezug_nr: r.nr, bezugId: r.id, betreff: "Storno zu " + r.nr, einleitung: "", schluss: "", pos: JSON.parse(JSON.stringify(r.pos))};
+  D.belege.push(s); speichernBald(); geh("beleg", s.id);
+};
+// Storno festgeschrieben -> Originalrechnung als storniert markieren
+const _belegJob = belegJob;
+belegJob = function (b) { const j = _belegJob(b); const g = j.gespeichert; j.gespeichert = r => { g(r); if (b.art === "storno") { const o = D.belege.find(x => x.id === b.bezugId); if (o) o.status = "storniert"; } }; return j; };
+// Leitfaden
+AKT.leitfadenPdf = () => {
+  const bl = D.vorlagen.leitfaden.map(t => ({typ: "tabelle", titel: t.titel, spalten: [{t: "Nr.", b: .5}, {t: "Frage", b: 5}, {t: "Notiz", b: 3}], zeilen: t.fragen.map((f, i) => [String(i + 1), f, ""])}));
+  bl.push({typ: "tabelle", titel: "Eignung eines Ablaufs für KI", spalten: [{t: "Kriterium", b: 4}, {t: "trifft zu", b: 1.2}, {t: "Notiz", b: 3}], zeilen: (D.vorlagen.kriterien || []).map(c => [c, "ja / nein", ""])});
+  pdfAnsehen({art: "konzept", titel: "Leitfaden KI-Beratung", datei: () => "Leitfaden_KI_Beratung", rel: () => "Unterlagen",
+    daten: () => ({firma: D.firma, kunde: {firma: "Bewertungsbogen"}, dok: {vorzeile: "Leitfaden", titel1: "Firmen bewerten", titel2: "Schritt für Schritt", untertitel: "Fragen für Erstgespräch, Ablaufanalyse und Partnerwahl", meta: [["Firma", " "], ["Datum", " "], ["Gesprächspartner", " "]], bloecke: bl, gruss: false}}),
+    gespeichert: r => {}, mail: null});
+};
+AKT.leitfadenKundePdf = d => {
+  const k = kunde(d.k), L = lfDaten(k);
+  const bl = D.vorlagen.leitfaden.map(t => { const fr = t.fragen.filter(f => String(f).trim()); return {typ: "tabelle", titel: t.titel, spalten: [{t: "Nr.", b: .5}, {t: "Frage", b: 4}, {t: "Antwort / Notiz", b: 4.5}], zeilen: fr.map((f, i) => [String(i + 1), f, L.antworten[lfSchluessel(t, f)] || ""])}; });
+  bl.push({typ: "tabelle", titel: "Eignung eines Ablaufs für KI", spalten: [{t: "Kriterium", b: 4}, {t: "trifft zu", b: 1.2}, {t: "Notiz", b: 3}], zeilen: (D.vorlagen.kriterien || []).map(c => [c, L.eignung[c] || "", L.eignungNotiz[c] || ""])});
+  pdfAnsehen({art: "konzept", titel: "Bewertungsbogen " + k.firma, datei: () => `Bewertungsbogen_${sauber(k.firma)}_${L.datum || heute()}`, rel: () => kundeOrdner(k) + "/Leitfaden",
+    daten: () => ({firma: D.firma, kunde: kundeFuerPdf(k), dok: {vorzeile: "Leitfaden · Bewertungsbogen", titel1: "Firmen bewerten", titel2: "Schritt für Schritt", untertitel: "Antworten aus dem Gespräch",
+      meta: [["Firma", k.firma || " "], ["Datum", L.datum ? datum(L.datum) : " "], ["Gesprächspartner", L.gespraech || " "]], bloecke: bl, gruss: false}}),
+    mail: () => mailFuer("leitfaden", k),
+    gespeichert: r => { L.datei = r.pdf; log(k, "Sonstiges", "Bewertungsbogen als PDF gespeichert", true); }, gemailt: () => log(k, "Mail", "Bewertungsbogen in Apple Mail vorbereitet")});
+};
+// Vorlagen
+AKT.vorlagenTab = d => { vorlagenTab = d.t; vorlageOffen = null; zeigen(); };
+AKT.vorlageAuf = d => { vorlageOffen = d.v; zeigen(); };
+AKT.vorlageZu = () => { vorlageOffen = null; zeigen(); };
+AKT.vorlageNeu = () => { const v = {id: neueId(), name: "Neue Vorlage", titel1: "Bericht", titel2: "", untertitel: "", abschnitte: [{typ: "text", titel: "", text: ""}]}; D.vorlagen.berichte.push(v); vorlageOffen = v.id; speichernBald(); zeigen(); };
+AKT.vorlageKopie = d => { const v = JSON.parse(JSON.stringify(D.vorlagen.berichte.find(x => x.id === d.v))); v.id = neueId(); v.name += " (Kopie)"; D.vorlagen.berichte.push(v); speichernBald(); zeigen(); };
+AKT.vorlageLoeschen = async d => { if (!(await frage("Vorlage löschen?", "Berichte, die schon angelegt sind, bleiben.", "Löschen", "weg"))) return; D.vorlagen.berichte = D.vorlagen.berichte.filter(x => x.id !== d.v); speichernBald(); zeigen(); };
+const offeneVorlage = () => D.vorlagen.berichte.find(x => x.id === vorlageOffen);
+AKT.vAbschnittSchieben = d => schieben(offeneVorlage().abschnitte, +d.i, +d.r);
+AKT.vAbschnittLoeschen = d => { offeneVorlage().abschnitte.splice(+d.i, 1); speichernBald(); zeigen(); };
+AKT.vAbschnittNeu = () => { const t = $("#neuBaustein").value; offeneVorlage().abschnitte.push({typ: t, titel: t === "text" ? "" : bausteinName(t).replace(/^Tabelle(n)?: /, ""), text: ""}); speichernBald(); zeigen(); };
+AKT.vorlagenZurueck = async () => { if (!(await frage("Vorlagen zurücksetzen?", "Berichtsvorlagen, Leistungen, Mailtexte und Leitfaden werden auf den Anfangsstand gesetzt. Deine Änderungen daran gehen verloren. Kunden und Berichte bleiben.", "Zurücksetzen", "weg"))) return; D.vorlagen = standardVorlagen(); speichernBald(); zeigen(); };
+AKT.leistungNeu = () => { D.vorlagen.leistungen.push({bez: "", besch: "", einheit: "Stunde", preis: ""}); speichernBald(); zeigen(); };
+AKT.leistungLoeschen = d => { D.vorlagen.leistungen.splice(+d.i, 1); speichernBald(); zeigen(); };
+AKT.lfNeu = () => { D.vorlagen.leitfaden.push({titel: "Neuer Abschnitt", fragen: [""]}); speichernBald(); zeigen(); };
+AKT.lfLoeschen = d => { D.vorlagen.leitfaden.splice(+d.t, 1); speichernBald(); zeigen(); };
+AKT.lfFrageNeu = d => { D.vorlagen.leitfaden[+d.t].fragen.push(""); speichernBald(); zeigen(); };
+AKT.lfFrageLoeschen = d => { D.vorlagen.leitfaden[+d.t].fragen.splice(+d.i, 1); speichernBald(); zeigen(); };
+AKT.kritNeu = () => { D.vorlagen.kriterien.push("Neues Kriterium"); speichernBald(); zeigen(); };
+AKT.kritLoeschen = d => { D.vorlagen.kriterien.splice(+d.i, 1); speichernBald(); zeigen(); };
+// Unterlagen
+AKT.unterlageAnsehen = d => { const u = UNTERLAGEN[+d.i]; dateiAnsehen(u.datei, u.titel, u.mail ? mailFuer("unterlagen", null) : null); };
+AKT.unterlagenMail = async d => {
+  let k = d.k ? kunde(d.k) : null;
+  if (!k) {
+    const w = await dialog(`<h3>Broschüre an Kunden schicken</h3><label class="fe" style="margin-top:12px"><span>Kunde</span><select id="umK"><option value="">– ohne Kunde –</option>${D.kunden.map(x => `<option value="${x.id}">${esc(x.nr + " " + x.firma)}</option>`).join("")}</select></label>`, [{t: "Abbrechen", wert: null}, {t: "Weiter zur Ansicht", cls: "haupt", lesen: () => ({k: $("#umK").value})}]);
+    if (!w) return; k = kunde(w.k);
+  }
+  // Erst die PDF-Ansicht im Programm, dort „Per Mail schicken“
+  dateiAnsehen(UNTERLAGEN[0].datei, "Broschüre KI-Beratung", mailFuer("unterlagen", k),
+    () => { if (k) log(k, "Mail", "Broschüre KI-Beratung in Apple Mail vorbereitet"); meldung("Apple Mail ist offen. Prüfen und senden."); });
+};
+// Einstellungen
+AKT.firmaHolen = async () => { return;
+  const r = await mac("firmaVorschlag"); const f = r && r.firma;
+  if (!f || !Object.keys(f).length) { meldung("", true); return; }
+  for (const [k, v] of Object.entries(f)) if (v !== "" && v !== null && v !== undefined) D.firma[k] = v;
+  speichernBald(); zeigen(); meldung("");
+};
+
+/* =================================================================== Sperre */
+let code = "", ruheUhr = null;
+const RUHE_MIN = 10;
+function felderZeichnen() { document.querySelectorAll("#felder i").forEach((f, i) => f.className = i < code.length ? "voll" : ""); }
+async function taste(z) {
+  if (code.length >= 4) return;
+  code += z; felderZeichnen();
+  if (code.length === 4) {
+    const r = await mac("pruefen", {code});
+    if (r && r.ok) { $("#sperre").classList.add("weg"); $("#app").classList.remove("unscharf"); code = ""; felderZeichnen(); ruheStarten(); }
+    else { $("#felder").classList.add("falsch"); $(".schloss p").textContent = r && r.warten ? `Zu viele Versuche. ${r.warten} Sekunden warten.` : "Falscher Code"; setTimeout(() => { code = ""; $("#felder").classList.remove("falsch"); felderZeichnen(); }, 900); }
+  }
+}
+window.sperren = function () { speichernJetzt(); };   // freie Fassung: keine Code-Sperre
+function ruheStarten() { clearTimeout(ruheUhr); ruheUhr = setTimeout(() => sperren(), RUHE_MIN * 60000); }
+["mousemove", "keydown", "click"].forEach(t => document.addEventListener(t, () => { if ($("#sperre").classList.contains("weg")) ruheStarten(); }, {passive: true}));
+$("#tasten").innerHTML = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map(z => `<button data-z="${z}">${z}</button>`).join("");
+$("#tasten").onclick = e => { const z = e.target.dataset.z; if (z) taste(z); };
+document.addEventListener("keydown", e => { if (!$("#sperre").classList.contains("weg")) { if (/^\d$/.test(e.key)) taste(e.key); if (e.key === "Backspace") { code = code.slice(0, -1); felderZeichnen(); } } });
+
+function themaSetzen() {
+  const t = localStorage.getItem("fl_kib_thema") || "auto";
+  const d = t === "dunkel" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = d ? "dark" : "light";
+  $("#themaText").textContent = "Thema: " + {auto: "Automatisch", hell: "Hell", dunkel: "Dunkel"}[t];
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themaSetzen);
+
+/* =================================================================== Beispieldaten (nur Browser-Vorschau mit ?beispiel) */
+function beispielDaten() {
+  const d = grunddaten();
+  Object.assign(d.firma, {strasse: "Musterstraße 1", plz: "12345", ort: "Musterstadt", telefon: "0000 000000", email: "info@beispiel.invalid", firma: "Muster Beratung", inhaber: "Erika Muster"});
+  d.einst.stundensatz = "45";
+  const S = (name, h, auto) => ({id: neueId(), name, anzahl: "", einheit: "Woche", minuten: "", personen: "1", hDirekt: String(h).replace(".", ","), auto: String(auto)});
+  const k = {id: "beispiel", nr: "K-1001", ordner: "K-1001_Beispiel_Metallbau", firma: "Beispiel Metallbau GmbH", branche: "Metallbau", ansprech: "Frau Beispiel", email: "info@beispiel.invalid", telefon: "", strasse: "Beispielweg 1", plz: "12345", ort: "Musterstadt", mitarbeiter: "28", status: "Partnersuche", angelegt: "2026-11-02",
+    ablaeufe: [
+      {id: "a1", name: "Eingangsrechnungen prüfen", bereich: "Buchhaltung", status: "empfohlen", prioritaet: "hoch", messung: "über 2 Wochen", loesung: "Eingangsrechnungen automatisch auslesen", empfehlung: "Rechnungen aus dem Postfach automatisch auslesen und mit der Bestellung abgleichen lassen.", bleibt: "Rückfragen und die Freigabe. Die Entscheidung trifft weiter Ihr Team.", kostenEinmal: "6000", kostenMonat: "120", kriterien: {"Kommt oft vor": true, "Feste Regeln": true, "Daten liegen digital vor": true, "Wenig Ausnahmen": true},
+        schritte: [S("Rechnungen aus dem Postfach holen", 1.5, 90), S("Beträge in Liste abtippen", 3, 95), S("Mit Bestellung abgleichen", 2.5, 80), S("Fristen eintragen", 1, 90), S("Rückfragen an Lieferanten", 1.5, 20), S("Freigabe durch Chef", .5, 0), S("Ablage für Steuerberatung", 1, 80)]},
+      {id: "a2", name: "Angebote schreiben", bereich: "Vertrieb", status: "empfohlen", prioritaet: "mittel", loesung: "Angebote aus Vorlagen erstellen", empfehlung: "Textbausteine und Preise aus den letzten Angeboten als Vorlage nutzen.", bleibt: "Kalkulation bei Sonderanfertigungen.", kostenEinmal: "2500", kriterien: {"Kommt oft vor": true, "Daten liegen digital vor": true},
+        schritte: [{id: neueId(), name: "Anfrage lesen und Maße übernehmen", anzahl: "8", einheit: "Woche", minuten: "15", personen: "1", hDirekt: "", auto: "50"}, {id: neueId(), name: "Angebot schreiben", anzahl: "8", einheit: "Woche", minuten: "35", personen: "1", hDirekt: "", auto: "60"}]},
+      {id: "a3", name: "Rückrufliste im Vertrieb", bereich: "Vertrieb", status: "erfasst", prioritaet: "mittel", loesung: "Rückrufliste im Vertrieb", empfehlung: "Anrufe automatisch mitschreiben und als Liste vorlegen.", schritte: [S("Notizen von Anrufen sortieren", 2, 60)]},
+      {id: "a4", name: "Lager zählen", bereich: "Lager", status: "verworfen", prioritaet: "nicht lohnend", loesung: "Lager: bleibt vorerst wie es ist", empfehlung: "Lohnt sich zurzeit nicht.", schritte: [S("Bestand zählen", 1, 10)]}],
+    ziele: [{id: neueId(), titel: "Rechnungen schneller prüfen", kennzahl: "Stunden je Woche", einheit: "h", ausgang: "11", ziel: "4", aktuell: "", termin: "2027-04-30", stand: "offen", notiz: ""}, {id: neueId(), titel: "Angebote am selben Tag raus", kennzahl: "Tage bis Angebot", einheit: "Tage", ausgang: "3", ziel: "1", aktuell: "2", termin: "2027-03-31", stand: "läuft", notiz: ""}],
+    konzepte: [{id: neueId(), titel: "Eingangsrechnungen automatisch auslesen", ablaufId: "a1", status: "geplant", partnerId: "p2", ziel: "Rechnungen ohne Abtippen in die Liste bringen.", beschreibung: "Rechnungen kommen ins Postfach, werden ausgelesen und mit der Bestellung verglichen. Abweichungen gehen an die Buchhaltung.", kosten: "6000", start: "2027-02-01", ende: "2027-04-30", massnahmen: [{id: neueId(), t: "Drei Partner anfragen", wer: "Flurakio", bis: "2027-01-15", erledigt: true}, {id: neueId(), t: "Angebote vergleichen", wer: "Flurakio", bis: "2027-01-22", erledigt: false}, {id: neueId(), t: "Testlauf mit 20 Rechnungen", wer: "Partner", bis: "2027-03-01", erledigt: false}]}],
+    partner: [{id: "p1", name: "Partner A", art: "Agentur, 12 Personen", erfahrung: "ja", daten: "ja", start: "Februar", angebot: "Festpreis", preis: "", wartung: "", referenzen: ""}, {id: "p2", name: "Partner B", art: "Entwickler, regional", erfahrung: "ja", daten: "ja", start: "Januar", angebot: "Festpreis", empfohlen: true, notiz: "Kennt die Branche und kann im Januar starten."}, {id: "p3", name: "Partner C", art: "Softwarehaus, Standardlösung", erfahrung: "teilweise", daten: "unklar", start: "April", angebot: "Abo"}],
+    protokoll: [{id: neueId(), zeit: "2026-11-02T10:00", art: "Telefonat", text: "Erstgespräch mit Frau Beispiel", dauer: "30"}, {id: neueId(), zeit: "2026-11-12T09:00", art: "Termin vor Ort", text: "Ablaufanalyse vor Ort, Buchhaltung und Vertrieb", dauer: "240"}, {id: neueId(), zeit: "2026-11-26T14:00", art: "Bericht", text: "Bericht „KI-Potenzial im Betrieb“ erstellt", dauer: ""}, {id: neueId(), zeit: "2026-12-04T11:00", art: "Videocall", text: "Bericht vorgestellt, Partnersuche besprochen", dauer: "60"}]};
+  d.kunden.push(k);
+  d.kunden.push({id: "beispiel2", nr: "K-1002", firma: "Beispiel Steuerkanzlei", branche: "Steuerberatung", ansprech: "Herr Muster", status: "Analyse", ablaeufe: [{id: "b1", name: "Belege sortieren", status: "erfasst", prioritaet: "hoch", schritte: [S("Belege aus Mails ziehen", 4, 70)]}], ziele: [], konzepte: [], partner: [], protokoll: []});
+  d.berichte.push({id: "bb1", kundeId: "beispiel", nr: "KB-BE-2026-0001", vorlageId: "potenzial", vorlageName: "KI-Potenzialbericht", titel1: "KI-Potenzial", titel2: "im Betrieb", untertitel: "4 Abläufe untersucht", datum: "2026-11-26", beispiel: true, datei: "x", gespeichert: "2026-11-26T14:00",
+    abschnitte: d.vorlagen.berichte[0].abschnitte.map(s => ({id: neueId(), typ: s.typ, titel: s.titel, text: s.text.replace("{firma}", "Beispiel Metallbau GmbH"), an: true}))});
+  d.belege.push({id: "be1", art: "angebot", kundeId: "beispiel", nr: "KB-AN-2026-0001", datum: "2026-11-03", gueltig: "2026-12-03", status: "entwurf", angenommen: true, datei: "x", betreff: "KI-Beratung: Ablaufanalyse und Bericht", einleitung: "vielen Dank für das Gespräch.", schluss: "", pos: [{bez: "Ablaufanalyse vor Ort", besch: "Buchhaltung und Vertrieb", menge: "1", einheit: "Tag", preis: "0"}, {bez: "KI-Potenzialbericht", besch: "", menge: "1", einheit: "Pauschale", preis: "0"}]});
+  d.belege.push({id: "be2", art: "rechnung", kundeId: "beispiel", nr: "", datum: heute(), leistungsdatum: "2026-11-26", status: "entwurf", betreff: "KI-Beratung: Ablaufanalyse und Bericht", einleitung: "für unsere Leistungen erlaube ich mir, Ihnen Folgendes in Rechnung zu stellen:", schluss: "Vielen Dank für die gute Zusammenarbeit.", pos: [{bez: "Ablaufanalyse vor Ort", besch: "Buchhaltung und Vertrieb", menge: "1", einheit: "Tag", preis: "0"}, {bez: "KI-Potenzialbericht", besch: "", menge: "1", einheit: "Pauschale", preis: "0"}, {bez: "Fahrtkosten", besch: "", menge: "0", einheit: "km", preis: "0"}]});
+  return d;
+}
+
+/* =================================================================== Start */
+(async function start() {
+  themaSetzen();
+  let t = "";
+  try { const r = await mac("laden"); t = r && r.daten || ""; } catch (e) {}
+  try { D = t ? ergaenzen(JSON.parse(t)) : grunddaten(); } catch (e) { D = grunddaten(); meldung("Datendatei war nicht lesbar. Bitte Sicherung prüfen, es wurde noch nichts überschrieben.", true); window.__nichtSpeichern = true; }
+  if (window.__nichtSpeichern) { const alt = speichernJetzt; speichernJetzt = async () => { $("#stand").textContent = "Nicht gespeichert (Datei war defekt)"; }; }
+  const h = location.hash.slice(1).split("/").filter(Boolean);
+  if (h[0] && SEITEN[h[0]]) A = {seite: h[0], id: h[1] || null, tab: h[2] || null};
+  if (h[0] === "vorlagen" && h[1]) { vorlagenTab = h[1]; A.id = null; }
+  zeigen();
+  $("#sperre").classList.add("weg"); $("#sperre").style.display = "none"; $("#app").classList.remove("unscharf");   // freie Fassung: ohne Code
+})();
+</script>
+</body>
+</html>
